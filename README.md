@@ -6,7 +6,9 @@ Antarmuka dibangun dengan HTML + CSS + JavaScript yang dibundel di dalam APK dan
 
 ## Download
 
-APK siap install: **[SAKU.apk](SAKU.apk)** (debug build, Android 7.0+)
+APK siap install (debug build, Android 7.0+):
+
+**[⬇ Download SAKU.apk](https://github.com/ilhamdar1/SAKU/raw/main/SAKU.apk)** — 1,5 MB
 
 Cara install:
 1. Download `SAKU.apk` ke HP.
