@@ -1,0 +1,146 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAKU — Onboarding</title>
+  <link rel="stylesheet" href="../saku-tailwind.css">
+  <link rel="stylesheet" href="../saku-fonts.css">
+  <link rel="stylesheet" href="../saku-ui.css">
+  <script src="../saku-store.js"></script>
+  <script>
+    if (localStorage.getItem('saku_onboarded') === '1') {
+      window.location.replace('../02-home-dashboard/HomeDashboard.html');
+    }
+  </script>
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body min-h-[884px] flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+
+  <!-- Top Bar with Brand & Skip -->
+  <header class="px-page-margin py-sm flex items-center justify-between anim-enter">
+    <div class="flex items-center gap-sm">
+      <img src="../logo.png" alt="Logo SAKU" class="w-9 h-9 rounded-lg object-cover shadow-sm">
+      <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface tracking-tight">SAKU</span>
+    </div>
+    <button type="button" onclick="finishOnboarding()" class="tap-scale min-h-[48px] px-md inline-flex items-center justify-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface">
+      <span data-design-text-token="label-lg">Lewati</span>
+    </button>
+  </header>
+
+  <!-- Main Slide Area -->
+  <main class="flex-1 px-xl flex flex-col justify-center items-center text-center gap-xl py-lg">
+    <!-- Slide 1 -->
+    <section id="slide-0" class="w-full flex flex-col items-center gap-xl anim-enter">
+      <div class="w-64 h-56 rounded-2xl bg-light-surface border border-light-outline-variant flex items-center justify-center p-xl shadow-sm anim-float">
+        <svg viewBox="0 0 200 160" class="w-full h-full" fill="none" aria-hidden="true">
+          <rect x="20" y="24" width="160" height="112" rx="16" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="2"></rect>
+          <rect x="36" y="44" width="76" height="12" rx="6" fill="#166534"></rect>
+          <rect x="36" y="64" width="50" height="8" rx="4" fill="#94A3B8"></rect>
+          <circle cx="148" cy="54" r="14" fill="#DCFCE7" stroke="#22C55E" stroke-width="2"></circle>
+          <path d="M142 54l4 4 8-8" stroke="#166534" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          <rect x="36" y="92" width="128" height="28" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"></rect>
+          <circle cx="52" cy="106" r="6" fill="#22C55E"></circle>
+          <rect x="66" y="102" width="52" height="8" rx="4" fill="#17211B"></rect>
+          <rect x="128" y="102" width="24" height="8" rx="4" fill="#166534"></rect>
+        </svg>
+      </div>
+      <div class="flex flex-col gap-sm max-w-xs">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface text-balance">Kenali Keuanganmu</h1>
+        <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant text-pretty">Pantau setiap pemasukan dan pengeluaran dalam satu tempat.</p>
+      </div>
+    </section>
+
+    <!-- Slide 2 -->
+    <section id="slide-1" class="w-full flex flex-col items-center gap-xl" hidden>
+      <div class="w-64 h-56 rounded-2xl bg-light-surface border border-light-outline-variant flex items-center justify-center p-xl shadow-sm anim-float">
+        <svg viewBox="0 0 200 160" class="w-full h-full" fill="none" aria-hidden="true">
+          <rect x="20" y="24" width="160" height="112" rx="16" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="2"></rect>
+          <rect x="36" y="44" width="128" height="20" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"></rect>
+          <rect x="44" y="51" width="72" height="6" rx="3" fill="#166534"></rect>
+          <rect x="36" y="74" width="128" height="20" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"></rect>
+          <rect x="44" y="81" width="96" height="6" rx="3" fill="#22C55E"></rect>
+          <rect x="36" y="104" width="128" height="20" rx="8" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.5"></rect>
+          <rect x="44" y="111" width="110" height="6" rx="3" fill="#F59E0B"></rect>
+        </svg>
+      </div>
+      <div class="flex flex-col gap-sm max-w-xs">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface text-balance">Atur Anggaranmu</h1>
+        <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant text-pretty">Kelola budget dan hindari pengeluaran berlebihan.</p>
+      </div>
+    </section>
+
+    <!-- Slide 3 -->
+    <section id="slide-2" class="w-full flex flex-col items-center gap-xl" hidden>
+      <div class="w-64 h-56 rounded-2xl bg-light-surface border border-light-outline-variant flex items-center justify-center p-xl shadow-sm anim-float">
+        <svg viewBox="0 0 200 160" class="w-full h-full" fill="none" aria-hidden="true">
+          <rect x="20" y="24" width="160" height="112" rx="16" fill="#F1F5F9" stroke="#CBD5E1" stroke-width="2"></rect>
+          <path d="M40 112 L76 86 L108 96 L156 48" stroke="#166534" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"></path>
+          <circle cx="156" cy="48" r="8" fill="#22C55E" stroke="#FFFFFF" stroke-width="2"></circle>
+          <rect x="40" y="42" width="56" height="16" rx="8" fill="#DCFCE7"></rect>
+          <rect x="48" y="48" width="40" height="4" rx="2" fill="#166534"></rect>
+        </svg>
+      </div>
+      <div class="flex flex-col gap-sm max-w-xs">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface text-balance">Capai Target Finansial</h1>
+        <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant text-pretty">Rencanakan tabungan dan raih tujuan keuanganmu.</p>
+      </div>
+    </section>
+
+    <!-- Page Indicators -->
+    <div class="flex items-center gap-sm" role="tablist" aria-label="Slide onboarding">
+      <button type="button" onclick="goToSlide(0)" id="dot-0" aria-label="Slide 1" class="h-2 w-6 rounded-full bg-light-primary transition-all duration-state-change"></button>
+      <button type="button" onclick="goToSlide(1)" id="dot-1" aria-label="Slide 2" class="h-2 w-2 rounded-full bg-light-surface-container-high transition-all duration-state-change"></button>
+      <button type="button" onclick="goToSlide(2)" id="dot-2" aria-label="Slide 3" class="h-2 w-2 rounded-full bg-light-surface-container-high transition-all duration-state-change"></button>
+    </div>
+  </main>
+
+  <!-- Bottom Action & Android System Bar -->
+  <footer class="px-page-margin pb-md flex flex-col gap-lg">
+    <button id="next-btn" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="nextSlide()" class="tap-scale w-full min-h-[48px] px-xl py-md rounded bg-light-primary text-light-on-primary font-label text-label-lg inline-flex items-center justify-center gap-sm transition-colors duration-state-change hover:opacity-95">
+      <span id="next-label" data-design-text-token="label-lg">Lanjut</span>
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
+    </button>
+
+    <button id="start-btn" type="button" onclick="finishOnboarding()" hidden data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="tap-scale anim-pop w-full min-h-[48px] px-xl py-md rounded bg-light-primary text-light-on-primary font-label text-label-lg inline-flex items-center justify-center gap-sm transition-colors duration-state-change hover:opacity-95">
+      <span data-design-text-token="label-lg">Mulai Sekarang</span>
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
+    </button>
+
+    <div class="w-[108px] h-[4px] rounded-full bg-light-outline-variant mx-auto"></div>
+  </footer>
+
+  <script>
+    SakuStore.initCommonUI();
+    let current = 0;
+    function goToSlide(index) {
+      current = index;
+      for (let i = 0; i < 3; i++) {
+        const slide = document.getElementById('slide-' + i);
+        slide.hidden = (i !== index);
+        if (i === index) {
+          slide.classList.remove('anim-enter', 'anim-slide-right');
+          void slide.offsetWidth;
+          slide.classList.add('anim-slide-right');
+        }
+        const dot = document.getElementById('dot-' + i);
+        if (i === index) {
+          dot.className = 'h-2 w-6 rounded-full bg-light-primary transition-all duration-state-change';
+        } else {
+          dot.className = 'h-2 w-2 rounded-full bg-light-surface-container-high transition-all duration-state-change';
+        }
+      }
+      const isLast = index === 2;
+      document.getElementById('next-btn').hidden = isLast;
+      document.getElementById('start-btn').hidden = !isLast;
+    }
+    function nextSlide() {
+      if (current < 2) goToSlide(current + 1);
+    }
+    function finishOnboarding() {
+      localStorage.setItem('saku_onboarded', '1');
+      window.location.replace('../02-home-dashboard/HomeDashboard.html');
+    }
+  </script>
+
+
+</body></html>

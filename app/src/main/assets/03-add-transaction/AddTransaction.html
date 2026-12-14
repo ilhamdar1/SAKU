@@ -1,0 +1,364 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAKU — Tambah Transaksi</title>
+  <link rel="stylesheet" href="../saku-tailwind.css">
+  <link rel="stylesheet" href="../saku-fonts.css">
+  <link rel="stylesheet" href="../saku-ui.css">
+  <script src="../saku-store.js"></script>
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body min-h-[884px] flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+
+  <!-- Contextual Top App Bar -->
+  <header class="px-page-margin py-sm flex items-center justify-between anim-enter">
+    <button type="button" onclick="history.back()" aria-label="Kembali" class="tap-scale w-[48px] h-[48px] rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface inline-flex items-center justify-center hover:bg-light-surface-container-low">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+    </button>
+    <h1 id="page-title" data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Tambah Transaksi</h1>
+    <div class="w-[48px]"></div>
+  </header>
+
+  <main class="flex-1 px-page-margin pb-lg flex flex-col gap-lg">
+
+    <!-- Transaction Type Tabs -->
+    <div class="grid grid-cols-2 gap-xs p-xs rounded-lg bg-light-surface-container-low border border-light-outline-variant" role="tablist">
+      <button type="button" id="tab-expense" onclick="setType(&#39;expense&#39;)" role="tab" aria-selected="true" class="min-h-[44px] rounded bg-light-surface text-light-error font-label text-label-lg shadow-sm">
+        <span data-design-text-token="label-lg">Pengeluaran</span>
+      </button>
+      <button type="button" id="tab-income" onclick="setType(&#39;income&#39;)" role="tab" aria-selected="false" class="min-h-[44px] rounded text-light-on-surface font-label text-label-lg">
+        <span data-design-text-token="label-lg">Pemasukan</span>
+      </button>
+    </div>
+
+    <!-- Amount Input Display -->
+    <section class="bg-light-surface border border-light-outline-variant rounded-xl p-lg flex flex-col gap-xs">
+      <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Nominal</span>
+      <div class="flex items-baseline gap-sm">
+        <span data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface-variant">Rp</span>
+        <input id="amount-display" type="text" inputmode="numeric" autocomplete="off" placeholder="Masukkan nominal" oninput="onAmountInput(event)" data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-on-surface-variant tabular-nums" aria-label="Nominal transaksi">
+      </div>
+      <p id="amount-error" hidden role="alert" data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">Nominal harus lebih dari Rp0.</p>
+    </section>
+
+    <!-- Category Grid -->
+    <section class="flex flex-col gap-sm">
+      <div class="flex items-center justify-between">
+        <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Kategori</h2>
+        <span id="cat-error" hidden role="alert" data-design-text-token="body-sm" class="font-body text-body-sm text-light-error">Pilih salah satu kategori</span>
+      </div>
+
+      <!-- Expense Categories (9) -->
+      <div id="grid-expense" class="grid grid-cols-3 gap-sm">
+        <button type="button" onclick="selectCat(this, &#39;Makanan&#39;)" class="cat-btn min-h-[64px] p-sm rounded-lg bg-light-surface border border-light-outline-variant flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">restaurant</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Makanan</span>
+        </button>
+        <button type="button" onclick="selectCat(this, &#39;Transportasi&#39;)" class="cat-btn min-h-[64px] p-sm rounded-lg bg-light-surface border border-light-outline-variant flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">directions_car</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Transportasi</span>
+        </button>
+        <button type="button" onclick="selectCat(this, &#39;Belanja&#39;)" class="cat-btn min-h-[64px] p-sm rounded-lg bg-light-surface border border-light-outline-variant flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">shopping_bag</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Belanja</span>
+        </button>
+        <button type="button" onclick="selectCat(this, &#39;Pendidikan&#39;)" class="cat-btn min-h-[64px] p-sm rounded-lg bg-light-surface border border-light-outline-variant flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">school</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Pendidikan</span>
+        </button>
+        <button type="button" onclick="selectCat(this, &#39;Hiburan&#39;)" class="cat-btn min-h-[64px] p-sm rounded-lg bg-light-surface border border-light-outline-variant flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">movie</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Hiburan</span>
+        </button>
+        <button type="button" onclick="selectCat(this, &#39;Kesehatan&#39;)" class="cat-btn min-h-[64px] p-sm rounded-lg bg-light-surface border border-light-outline-variant flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">medical_services</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Kesehatan</span>
+        </button>
+        <button type="button" onclick="selectCat(this, &#39;Tagihan&#39;)" class="cat-btn min-h-[64px] p-sm rounded-lg bg-light-surface border border-light-outline-variant flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">receipt</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Tagihan</span>
+        </button>
+        <button type="button" onclick="selectCat(this, &#39;Kebutuhan Pribadi&#39;)" class="cat-btn min-h-[64px] p-sm rounded-lg bg-light-surface border border-light-outline-variant flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">face</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Pribadi</span>
+        </button>
+        <button type="button" onclick="selectCat(this, &#39;Lainnya&#39;)" class="cat-btn min-h-[64px] p-sm rounded-lg bg-light-surface border border-light-outline-variant flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_horiz</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Lainnya</span>
+        </button>
+      </div>
+
+      <!-- Income Categories (6) -->
+      <div id="grid-income" hidden class="grid grid-cols-3 gap-sm">
+        <button type="button" onclick="selectCat(this, &#39;Gaji&#39;)" class="cat-btn min-h-[64px] p-sm rounded-lg bg-light-surface border border-light-outline-variant flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">payments</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Gaji</span>
+        </button>
+        <button type="button" onclick="selectCat(this, &#39;Freelance&#39;)" class="cat-btn min-h-[64px] p-sm rounded-lg bg-light-surface border border-light-outline-variant flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">laptop_mac</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Freelance</span>
+        </button>
+        <button type="button" onclick="selectCat(this, &#39;Bisnis&#39;)" class="cat-btn min-h-[64px] p-sm rounded-lg bg-light-surface border border-light-outline-variant flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">storefront</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Bisnis</span>
+        </button>
+        <button type="button" onclick="selectCat(this, &#39;Hadiah&#39;)" class="cat-btn min-h-[64px] p-sm rounded-lg bg-light-surface border border-light-outline-variant flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">redeem</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Hadiah</span>
+        </button>
+        <button type="button" onclick="selectCat(this, &#39;Investasi&#39;)" class="cat-btn min-h-[64px] p-sm rounded-lg bg-light-surface border border-light-outline-variant flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">trending_up</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Investasi</span>
+        </button>
+        <button type="button" onclick="selectCat(this, &#39;Lainnya&#39;)" class="cat-btn min-h-[64px] p-sm rounded-lg bg-light-surface border border-light-outline-variant flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:bg-light-surface-container-low">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">more_horiz</span>
+          <span data-design-text-token="label-sm" class="font-label text-label-sm">Lainnya</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Date & Time -->
+    <section class="grid grid-cols-2 gap-sm">
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Tanggal</span>
+        <input id="tx-date" type="date" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+      </label>
+
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Waktu</span>
+        <input id="tx-time" type="time" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+      </label>
+    </section>
+
+    <div class="grid grid-cols-3 gap-sm items-center">
+      <input id="tx-note" type="text" placeholder="Catatan (opsional)" class="col-span-2 min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+      <input id="receipt-input" type="file" accept="image/*" hidden onchange="onReceiptSelected(event)">
+      <button type="button" onclick="attachReceipt()" id="receipt-btn" class="tap-scale min-h-[48px] px-sm rounded bg-light-surface border border-light-outline-variant text-light-on-surface-variant font-label text-label-md inline-flex items-center justify-center gap-xs hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
+        <span data-design-text-token="label-md" id="receipt-label">Struk</span>
+      </button>
+    </div>
+
+    <!-- Numeric Keypad -->
+    <section class="grid grid-cols-3 gap-xs bg-light-surface border border-light-outline-variant rounded-xl p-sm" aria-label="Keypad nominal">
+      <button type="button" onclick="appendDigit(&#39;1&#39;)" class="tap-scale min-h-[48px] rounded font-headline text-title-lg text-light-on-surface hover:bg-light-surface-container-low">1</button>
+      <button type="button" onclick="appendDigit(&#39;2&#39;)" class="tap-scale min-h-[48px] rounded font-headline text-title-lg text-light-on-surface hover:bg-light-surface-container-low">2</button>
+      <button type="button" onclick="appendDigit(&#39;3&#39;)" class="tap-scale min-h-[48px] rounded font-headline text-title-lg text-light-on-surface hover:bg-light-surface-container-low">3</button>
+      <button type="button" onclick="appendDigit(&#39;4&#39;)" class="tap-scale min-h-[48px] rounded font-headline text-title-lg text-light-on-surface hover:bg-light-surface-container-low">4</button>
+      <button type="button" onclick="appendDigit(&#39;5&#39;)" class="tap-scale min-h-[48px] rounded font-headline text-title-lg text-light-on-surface hover:bg-light-surface-container-low">5</button>
+      <button type="button" onclick="appendDigit(&#39;6&#39;)" class="tap-scale min-h-[48px] rounded font-headline text-title-lg text-light-on-surface hover:bg-light-surface-container-low">6</button>
+      <button type="button" onclick="appendDigit(&#39;7&#39;)" class="tap-scale min-h-[48px] rounded font-headline text-title-lg text-light-on-surface hover:bg-light-surface-container-low">7</button>
+      <button type="button" onclick="appendDigit(&#39;8&#39;)" class="tap-scale min-h-[48px] rounded font-headline text-title-lg text-light-on-surface hover:bg-light-surface-container-low">8</button>
+      <button type="button" onclick="appendDigit(&#39;9&#39;)" class="tap-scale min-h-[48px] rounded font-headline text-title-lg text-light-on-surface hover:bg-light-surface-container-low">9</button>
+      <button type="button" onclick="appendDigit(&#39;000&#39;)" class="tap-scale min-h-[48px] rounded font-headline text-title-md text-light-on-surface hover:bg-light-surface-container-low">000</button>
+      <button type="button" onclick="appendDigit(&#39;0&#39;)" class="tap-scale min-h-[48px] rounded font-headline text-title-lg text-light-on-surface hover:bg-light-surface-container-low">0</button>
+      <button type="button" onclick="backspaceDigit()" aria-label="Hapus digit" class="tap-scale min-h-[48px] rounded text-light-on-surface-variant inline-flex items-center justify-center hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">backspace</span>
+      </button>
+    </section>
+
+    <!-- Primary Save Action -->
+    <button data-component-id="button-primary" data-component-type="button" data-component-variant="primary" type="button" onclick="saveTx()" class="tap-scale w-full min-h-[48px] px-xl py-md rounded bg-light-primary text-light-on-primary font-label text-label-lg inline-flex items-center justify-center gap-sm hover:opacity-95">
+      <span id="save-btn-label" data-design-text-token="label-lg">Simpan Transaksi</span>
+    </button>
+
+  </main>
+
+  <!-- Success Modal -->
+  <div id="success-modal" hidden class="anim-backdrop fixed inset-0 z-50 bg-light-on-surface/40 flex items-center justify-center p-xl">
+    <div class="anim-pop w-full max-w-xs bg-light-surface rounded-xl p-xl flex flex-col items-center text-center gap-md shadow-xl">
+      <div class="w-14 h-14 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center">
+        <span class="material-symbols-outlined text-[28px]" aria-hidden="true">check_circle</span>
+      </div>
+      <h2 id="success-title" data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Transaksi Tersimpan!</h2>
+      <p id="success-summary" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant"></p>
+      <button type="button" onclick="window.location.replace('../02-home-dashboard/HomeDashboard.html')" class="tap-scale w-full min-h-[48px] rounded bg-light-primary text-light-on-primary font-label text-label-lg inline-flex items-center justify-center">
+        <span data-design-text-token="label-lg">Kembali ke Home</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Android System Indicator -->
+  <div class="pb-xs">
+    <div class="w-[108px] h-[4px] rounded-full bg-light-outline-variant mx-auto"></div>
+  </div>
+
+  <script>
+    SakuStore.initCommonUI();
+
+    let rawAmount = '';
+    let selectedCat = '';
+    let txType = 'expense';
+    let receiptDataUrl = '';
+    const params = new URLSearchParams(window.location.search);
+    const editId = params.get('id');
+
+    document.getElementById('tx-date').value = SakuStore.getTodayISO();
+    document.getElementById('tx-time').value = SakuStore.getNowTime();
+
+    function formatRupiahNum(numStr) {
+      if (!numStr) return '';
+      return parseInt(numStr, 10).toLocaleString('id-ID');
+    }
+
+    function updateDisplay() {
+      const el = document.getElementById('amount-display');
+      el.value = rawAmount ? formatRupiahNum(rawAmount) : '';
+      el.classList.toggle('text-light-on-surface-variant', !rawAmount);
+      el.classList.toggle('text-light-on-surface', !!rawAmount);
+      document.getElementById('amount-error').hidden = true;
+    }
+
+    // Typed/pasted input goes through the same rawAmount state as the keypad
+    function onAmountInput(e) {
+      rawAmount = e.target.value.replace(/\D/g, '').slice(0, 10);
+      updateDisplay();
+    }
+
+    function appendDigit(d) {
+      if (rawAmount.length + d.length > 10) return;
+      if (rawAmount === '' && (d === '0' || d === '000')) return;
+      rawAmount += d;
+      updateDisplay();
+    }
+
+    function backspaceDigit() {
+      rawAmount = rawAmount.slice(0, -1);
+      updateDisplay();
+    }
+
+    function setType(type) {
+      txType = type;
+      selectedCat = '';
+      document.getElementById('cat-error').hidden = true;
+      document.querySelectorAll('.cat-btn').forEach(b => {
+        b.classList.remove('bg-light-primary-container', 'border-light-primary', 'text-light-on-primary-container');
+        b.classList.add('bg-light-surface', 'border-light-outline-variant', 'text-light-on-surface-variant');
+      });
+      document.getElementById('grid-expense').hidden = (type !== 'expense');
+      document.getElementById('grid-income').hidden = (type !== 'income');
+
+      const tExp = document.getElementById('tab-expense');
+      const tInc = document.getElementById('tab-income');
+      if (type === 'expense') {
+        tExp.className = 'tap-scale min-h-[44px] rounded bg-light-surface text-light-error font-label text-label-lg shadow-sm';
+        tInc.className = 'tap-scale min-h-[44px] rounded text-light-on-surface-variant font-label text-label-lg';
+      } else {
+        tInc.className = 'tap-scale min-h-[44px] rounded bg-light-surface text-light-secondary font-label text-label-lg shadow-sm';
+        tExp.className = 'tap-scale min-h-[44px] rounded text-light-on-surface-variant font-label text-label-lg';
+      }
+    }
+
+    function selectCat(btn, name) {
+      selectedCat = name;
+      document.getElementById('cat-error').hidden = true;
+      document.querySelectorAll('.cat-btn').forEach(b => {
+        b.classList.remove('bg-light-primary-container', 'border-light-primary', 'text-light-on-primary-container');
+        b.classList.add('bg-light-surface', 'border-light-outline-variant', 'text-light-on-surface-variant');
+      });
+      btn.classList.remove('bg-light-surface', 'border-light-outline-variant', 'text-light-on-surface-variant');
+      btn.classList.add('bg-light-primary-container', 'border-light-primary', 'text-light-on-primary-container');
+    }
+
+    function attachReceipt() {
+      if (receiptDataUrl) {
+        receiptDataUrl = '';
+        document.getElementById('receipt-label').textContent = 'Struk';
+        document.getElementById('receipt-btn').classList.remove('border-light-primary', 'text-light-primary');
+        return;
+      }
+      document.getElementById('receipt-input').click();
+    }
+
+    function onReceiptSelected(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          const maxDim = 600;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+            else { w = Math.round(w * maxDim / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          receiptDataUrl = canvas.toDataURL('image/jpeg', 0.72);
+          document.getElementById('receipt-label').textContent = 'Terlampir';
+          document.getElementById('receipt-btn').classList.add('border-light-primary', 'text-light-primary');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function saveTx() {
+      let valid = true;
+      if (!rawAmount || parseInt(rawAmount, 10) <= 0) {
+        document.getElementById('amount-error').hidden = false;
+        valid = false;
+      }
+      if (!selectedCat) {
+        document.getElementById('cat-error').hidden = false;
+        valid = false;
+      }
+      if (!valid) return;
+
+      const payload = {
+        type: txType,
+        amount: parseInt(rawAmount, 10),
+        category: selectedCat,
+        date: document.getElementById('tx-date').value || SakuStore.getTodayISO(),
+        time: document.getElementById('tx-time').value || SakuStore.getNowTime(),
+        note: document.getElementById('tx-note').value,
+        receiptDataUrl: receiptDataUrl
+      };
+
+      if (editId) {
+        SakuStore.updateTransaction(editId, payload);
+        document.getElementById('success-title').textContent = 'Transaksi Diperbarui!';
+      } else {
+        SakuStore.addTransaction(payload);
+        document.getElementById('success-title').textContent = 'Transaksi Tersimpan!';
+      }
+
+      const jenis = txType === 'expense' ? 'Pengeluaran' : 'Pemasukan';
+      document.getElementById('success-summary').textContent =
+        `${jenis} sebesar Rp${formatRupiahNum(rawAmount)} pada kategori ${selectedCat} telah dicatat.`;
+      document.getElementById('success-modal').hidden = false;
+    }
+
+    // Load edit mode if ?id= is passed
+    if (editId) {
+      const existing = SakuStore.getTransaction(editId);
+      if (existing) {
+        document.getElementById('page-title').textContent = 'Edit Transaksi';
+        document.getElementById('save-btn-label').textContent = 'Simpan Perubahan';
+        setType(existing.type);
+        rawAmount = String(existing.amount);
+        updateDisplay();
+        document.getElementById('tx-date').value = existing.date;
+        document.getElementById('tx-time').value = existing.time;
+        document.getElementById('tx-note').value = existing.note || '';
+        if (existing.receiptDataUrl) {
+          receiptDataUrl = existing.receiptDataUrl;
+          document.getElementById('receipt-label').textContent = 'Terlampir';
+          document.getElementById('receipt-btn').classList.add('border-light-primary', 'text-light-primary');
+        }
+        const grid = document.getElementById(existing.type === 'income' ? 'grid-income' : 'grid-expense');
+        grid.querySelectorAll('.cat-btn').forEach(btn => {
+          if ((btn.getAttribute('onclick') || '').includes("'" + existing.category + "'")) {
+            selectCat(btn, existing.category);
+          }
+        });
+      }
+    }
+  </script>
+
+
+</body></html>

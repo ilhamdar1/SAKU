@@ -1,0 +1,215 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAKU — Riwayat Transaksi</title>
+  <link rel="stylesheet" href="../saku-tailwind.css">
+  <link rel="stylesheet" href="../saku-fonts.css">
+  <link rel="stylesheet" href="../saku-ui.css">
+  <script src="../saku-store.js"></script>
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+
+  <!-- Header -->
+  <header class="px-page-margin py-md flex items-center justify-between anim-enter">
+    <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Riwayat Transaksi</h1>
+    <span id="tx-count-badge" class="font-label text-label-md text-light-on-surface-variant">0 transaksi</span>
+  </header>
+
+  <main class="px-page-margin pb-[108px] flex flex-col gap-lg">
+
+    <!-- Search Bar -->
+    <div class="relative flex items-center anim-enter anim-delay-1">
+      <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant absolute left-lg pointer-events-none" aria-hidden="true">search</span>
+      <input id="search-input" type="search" oninput="renderHistory()" placeholder="Cari transaksi atau kategori..." class="w-full min-h-[48px] pl-[44px] pr-lg py-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+    </div>
+
+    <!-- Filter Chips -->
+    <div class="flex items-center gap-sm overflow-x-auto pb-xs anim-enter anim-delay-2">
+      <button type="button" onclick="setTypeFilter(&#39;all&#39;, this)" class="type-chip tap-scale shrink-0 min-h-[36px] px-md rounded-full bg-light-primary-container text-light-on-primary-container border border-light-primary font-label text-label-md">
+        <span data-design-text-token="label-md">Semua</span>
+      </button>
+      <button type="button" onclick="setTypeFilter(&#39;expense&#39;, this)" class="type-chip tap-scale shrink-0 min-h-[36px] px-md rounded-full bg-light-surface text-light-on-surface-variant border border-light-outline-variant font-label text-label-md">
+        <span data-design-text-token="label-md">Pengeluaran</span>
+      </button>
+      <button type="button" onclick="setTypeFilter(&#39;income&#39;, this)" class="type-chip tap-scale shrink-0 min-h-[36px] px-md rounded-full bg-light-surface text-light-on-surface-variant border border-light-outline-variant font-label text-label-md">
+        <span data-design-text-token="label-md">Pemasukan</span>
+      </button>
+      <select id="month-filter" onchange="renderHistory()" aria-label="Filter bulan" class="shrink-0 min-h-[36px] px-md rounded-full bg-light-surface text-light-on-surface-variant border border-light-outline-variant font-label text-label-md">
+        <option value="all">Semua Bulan</option>
+      </select>
+    </div>
+
+    <!-- Period Summary -->
+    <section class="grid grid-cols-2 gap-md anim-enter anim-delay-3">
+      <div class="bg-light-surface border border-light-outline-variant rounded-lg p-md flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Total Pemasukan</span>
+        <span id="hist-inc" data-design-text-token="title-md" class="font-headline text-title-md text-light-secondary tabular-nums">+Rp0</span>
+      </div>
+      <div class="bg-light-surface border border-light-outline-variant rounded-lg p-md flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Total Pengeluaran</span>
+        <span id="hist-exp" data-design-text-token="title-md" class="font-headline text-title-md text-light-error tabular-nums">-Rp0</span>
+      </div>
+    </section>
+
+    <!-- Grouped Transaction List -->
+    <div id="tx-list-container" class="flex flex-col gap-lg anim-enter anim-delay-4"></div>
+
+    <!-- Empty State -->
+    <section id="empty-state" hidden class="anim-enter bg-light-surface border border-light-outline-variant rounded-xl p-2xl flex flex-col items-center text-center gap-md">
+      <div class="w-14 h-14 rounded-full bg-light-surface-container-low text-light-on-surface-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-[28px]" aria-hidden="true">receipt_long</span>
+      </div>
+      <div class="flex flex-col gap-xs">
+        <h2 id="empty-title" data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Belum ada transaksi</h2>
+        <p id="empty-desc" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Yuk, mulai catat pengeluaran pertamamu.</p>
+      </div>
+      <a href="../03-add-transaction/AddTransaction.html" class="tap-scale min-h-[48px] px-xl rounded bg-light-primary text-light-on-primary font-label text-label-lg inline-flex items-center justify-center gap-sm">
+        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">add</span>
+        <span data-design-text-token="label-lg">Catat Transaksi</span>
+      </a>
+    </section>
+
+  </main>
+
+  <!-- 5-Item Android Bottom Navigation Bar -->
+  <nav aria-label="Navigasi utama" class="fixed bottom-0 left-0 right-0 z-30 bg-light-surface border-t border-light-outline-variant pt-xs pb-xs">
+    <div class="grid grid-cols-5 items-center max-w-md mx-auto">
+      <a href="../02-home-dashboard/HomeDashboard.html" class="tap-scale min-h-[48px] flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+      </a>
+      <a href="../04-transaction-history/TransactionHistory.html" aria-current="page" class="tap-scale min-h-[48px] flex flex-col items-center justify-center gap-xs text-light-primary">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">receipt_long</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Transaksi</span>
+      </a>
+      <div class="flex flex-col items-center justify-center">
+        <a href="../03-add-transaction/AddTransaction.html" aria-label="Tambah Transaksi" class="tap-scale anim-pulse-ring w-[52px] h-[52px] -mt-5 rounded-full bg-light-primary text-light-on-primary shadow-md flex items-center justify-center hover:opacity-95">
+          <span class="material-symbols-outlined text-[26px]" aria-hidden="true">add</span>
+        </a>
+      </div>
+      <a href="../06-financial-reports/FinancialReports.html" class="tap-scale min-h-[48px] flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">bar_chart</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Laporan</span>
+      </a>
+      <a href="../10-profile-settings/ProfileSettings.html" class="tap-scale min-h-[48px] flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Profil</span>
+      </a>
+    </div>
+    <div class="w-[108px] h-[4px] rounded-full bg-light-outline-variant mx-auto mt-xs"></div>
+  </nav>
+
+  <script>
+    SakuStore.initCommonUI();
+
+    let currentType = 'all';
+
+    function populateMonths() {
+      const txs = SakuStore.getTransactions();
+      const months = Array.from(new Set(txs.map(t => (t.date || '').slice(0, 7)).filter(Boolean))).sort().reverse();
+      const sel = document.getElementById('month-filter');
+      months.forEach(m => {
+        const opt = document.createElement('option');
+        opt.value = m;
+        opt.textContent = SakuStore.formatMonthLabel(m);
+        sel.appendChild(opt);
+      });
+    }
+
+    function setTypeFilter(type, btn) {
+      currentType = type;
+      document.querySelectorAll('.type-chip').forEach(c => {
+        c.className = 'type-chip tap-scale shrink-0 min-h-[36px] px-md rounded-full bg-light-surface text-light-on-surface-variant border border-light-outline-variant font-label text-label-md';
+      });
+      btn.className = 'type-chip tap-scale shrink-0 min-h-[36px] px-md rounded-full bg-light-primary-container text-light-on-primary-container border border-light-primary font-label text-label-md';
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const allTxs = SakuStore.getTransactions();
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const monthVal = document.getElementById('month-filter').value;
+
+      const filtered = allTxs.filter(tx => {
+        if (currentType !== 'all' && tx.type !== currentType) return false;
+        if (monthVal !== 'all' && !(tx.date || '').startsWith(monthVal)) return false;
+        if (q) {
+          const hay = `${tx.category} ${tx.note || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      let sumInc = 0, sumExp = 0;
+      filtered.forEach(tx => {
+        if (tx.type === 'income') sumInc += tx.amount;
+        else sumExp += tx.amount;
+      });
+
+      document.getElementById('hist-inc').textContent = '+' + SakuStore.formatRupiah(sumInc);
+      document.getElementById('hist-exp').textContent = '-' + SakuStore.formatRupiah(sumExp);
+      document.getElementById('tx-count-badge').textContent = `${filtered.length} transaksi`;
+
+      const container = document.getElementById('tx-list-container');
+      const emptyEl = document.getElementById('empty-state');
+
+      if (filtered.length === 0) {
+        container.innerHTML = '';
+        container.hidden = true;
+        emptyEl.hidden = false;
+        if (allTxs.length === 0) {
+          document.getElementById('empty-title').textContent = 'Belum ada transaksi';
+          document.getElementById('empty-desc').textContent = 'Yuk, mulai catat pemasukan atau pengeluaran pertamamu.';
+        } else {
+          document.getElementById('empty-title').textContent = 'Transaksi tidak ditemukan';
+          document.getElementById('empty-desc').textContent = 'Coba ubah kata kunci pencarian atau filter yang dipilih.';
+        }
+        return;
+      }
+
+      emptyEl.hidden = true;
+      container.hidden = false;
+
+      const groups = {};
+      filtered.forEach(tx => {
+        const key = tx.date || 'Lainnya';
+        if (!groups[key]) groups[key] = [];
+        groups[key].push(tx);
+      });
+
+      container.innerHTML = Object.entries(groups).map(([date, items]) => {
+        const label = SakuStore.formatDateLabel(date).toUpperCase();
+        const rows = items.map(tx => {
+          const meta = SakuStore.getCategoryMeta(tx.category);
+          const isInc = tx.type === 'income';
+          const title = tx.note ? SakuStore.escapeHtml(tx.note) : SakuStore.escapeHtml(tx.category);
+          return `
+            <a href="../05-transaction-details/TransactionDetails.html?id=${encodeURIComponent(tx.id)}" class="p-lg flex items-center justify-between gap-md hover:bg-light-surface-container-low">
+              <div class="flex items-center gap-md min-w-0">
+                <div class="w-10 h-10 rounded ${isInc ? 'bg-light-secondary-container text-light-on-secondary-container' : 'bg-light-surface-container-low text-light-on-surface'} flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">${meta.icon}</span>
+                </div>
+                <div class="min-w-0">
+                  <p class="font-title text-title-sm text-light-on-surface truncate">${title}</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant truncate">${SakuStore.escapeHtml(tx.category)} • ${SakuStore.escapeHtml(tx.time || '')}</p>
+                </div>
+              </div>
+              <span class="font-title text-title-sm ${isInc ? 'text-light-secondary' : 'text-light-error'} tabular-nums shrink-0">${isInc ? '+' : '-'}${SakuStore.formatRupiah(tx.amount)}</span>
+            </a>`;
+        }).join('');
+        return `
+          <section class="flex flex-col gap-sm">
+            <h2 class="font-label text-label-md text-light-on-surface-variant">${SakuStore.escapeHtml(label)}</h2>
+            <div class="bg-light-surface border border-light-outline-variant rounded-lg divide-y divide-light-outline-variant">${rows}</div>
+          </section>`;
+      }).join('');
+    }
+
+    populateMonths();
+    renderHistory();
+  </script>
+
+
+</body></html>

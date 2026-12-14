@@ -1,0 +1,161 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAKU — Detail Transaksi</title>
+  <link rel="stylesheet" href="../saku-tailwind.css">
+  <link rel="stylesheet" href="../saku-fonts.css">
+  <link rel="stylesheet" href="../saku-ui.css">
+  <script src="../saku-store.js"></script>
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body min-h-[884px] flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+
+  <!-- Contextual Top App Bar -->
+  <header class="px-page-margin py-sm flex items-center justify-between anim-enter">
+    <button type="button" onclick="history.back()" aria-label="Kembali" class="tap-scale w-[48px] h-[48px] rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface inline-flex items-center justify-center hover:bg-light-surface-container-low">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+    </button>
+    <h1 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Detail Transaksi</h1>
+    <div class="w-[48px]"></div>
+  </header>
+
+  <main id="detail-main" class="flex-1 px-page-margin pb-xl flex flex-col gap-section-gap">
+
+    <!-- Amount Hero Card -->
+    <section class="anim-enter anim-delay-1 bg-light-surface border border-light-outline-variant rounded-xl p-xl flex flex-col items-center text-center gap-md">
+      <div id="det-icon-wrap" class="w-14 h-14 rounded-full bg-light-error-container text-light-on-error-container flex items-center justify-center">
+        <span id="det-icon" class="material-symbols-outlined text-[28px]" aria-hidden="true">receipt_long</span>
+      </div>
+      <div class="flex flex-col gap-xs">
+        <span id="det-subtitle" data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">-</span>
+        <p id="det-amount" data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile text-light-error tabular-nums">Rp0</p>
+      </div>
+      <span id="det-title" data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">-</span>
+    </section>
+
+    <!-- Metadata Details -->
+    <section class="anim-enter anim-delay-2 bg-light-surface border border-light-outline-variant rounded-xl divide-y divide-light-outline-variant">
+      <div class="p-lg flex items-center justify-between gap-md">
+        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Tipe Transaksi</span>
+        <span id="det-type" data-design-text-token="title-sm" class="font-title text-title-sm text-light-error">-</span>
+      </div>
+      <div class="p-lg flex items-center justify-between gap-md">
+        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Kategori</span>
+        <span id="det-cat" data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">-</span>
+      </div>
+      <div class="p-lg flex items-center justify-between gap-md">
+        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Tanggal &amp; Waktu</span>
+        <span id="det-datetime" data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface tabular-nums">-</span>
+      </div>
+      <div class="p-lg flex flex-col gap-xs">
+        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Catatan</span>
+        <p id="det-note" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Tidak ada catatan.</p>
+      </div>
+    </section>
+
+    <!-- Receipt Attachment -->
+    <section id="det-receipt-section" hidden class="anim-enter anim-delay-3 bg-light-surface border border-light-outline-variant rounded-xl p-lg flex flex-col gap-md">
+      <div class="flex items-center justify-between">
+        <h2 data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">Lampiran Struk</h2>
+      </div>
+      <img id="det-receipt-img" src="" alt="Foto struk transaksi" class="w-full max-h-64 object-cover rounded-lg border border-light-outline-variant">
+    </section>
+
+    <!-- Actions -->
+    <div class="grid grid-cols-2 gap-md anim-enter anim-delay-4">
+      <a id="edit-link" href="../03-add-transaction/AddTransaction.html" data-component-id="button-secondary" data-component-type="button" data-component-variant="secondary" class="tap-scale min-h-[48px] px-lg rounded bg-light-surface border border-light-outline-variant text-light-primary font-label text-label-lg inline-flex items-center justify-center gap-xs hover:bg-light-surface-container-low">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+        <span data-design-text-token="label-lg">Edit Transaksi</span>
+      </a>
+      <button data-component-id="button-destructive" data-component-type="button" data-component-variant="destructive" type="button" onclick="openDeleteDialog()" class="tap-scale min-h-[48px] px-lg rounded bg-light-error-container text-light-on-error-container font-label text-label-lg inline-flex items-center justify-center gap-xs hover:opacity-90">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+        <span data-design-text-token="label-lg">Hapus</span>
+      </button>
+    </div>
+
+  </main>
+
+  <main id="detail-not-found" hidden class="flex-1 px-page-margin pb-xl flex flex-col items-center justify-center text-center gap-md">
+    <span class="material-symbols-outlined text-[40px] text-light-on-surface-variant" aria-hidden="true">search_off</span>
+    <p class="font-headline text-title-md text-light-on-surface">Transaksi tidak ditemukan</p>
+    <a href="../04-transaction-history/TransactionHistory.html" class="tap-scale min-h-[48px] px-xl rounded bg-light-primary text-light-on-primary font-label text-label-lg inline-flex items-center justify-center">Kembali ke Riwayat</a>
+  </main>
+
+  <!-- Delete Confirmation Dialog -->
+  <div id="delete-dialog" hidden class="anim-backdrop fixed inset-0 z-50 bg-light-on-surface/40 flex items-center justify-center p-xl" role="dialog" aria-modal="true" aria-labelledby="delete-title">
+    <div class="anim-pop w-full max-w-xs bg-light-surface rounded-xl p-xl flex flex-col gap-lg shadow-xl">
+      <div class="flex flex-col gap-xs">
+        <h2 id="delete-title" data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Hapus Transaksi?</h2>
+        <p id="delete-desc" data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Transaksi ini akan dihapus permanen dari riwayat transaksimu.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-sm">
+        <button type="button" onclick="closeDeleteDialog()" class="tap-scale min-h-[48px] rounded bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-lg">
+          <span data-design-text-token="label-lg">Batal</span>
+        </button>
+        <button type="button" onclick="confirmDelete()" class="tap-scale min-h-[48px] rounded bg-light-error text-light-on-error font-label text-label-lg inline-flex items-center justify-center">
+          <span data-design-text-token="label-lg">Ya, Hapus</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Android System Indicator -->
+  <div class="pb-xs">
+    <div class="w-[108px] h-[4px] rounded-full bg-light-outline-variant mx-auto"></div>
+  </div>
+
+  <script>
+    SakuStore.initCommonUI();
+
+    const params = new URLSearchParams(window.location.search);
+    const txId = params.get('id');
+    const tx = txId ? SakuStore.getTransaction(txId) : null;
+
+    if (!tx) {
+      document.getElementById('detail-main').hidden = true;
+      document.getElementById('detail-not-found').hidden = false;
+    } else {
+      const meta = SakuStore.getCategoryMeta(tx.category);
+      const isInc = tx.type === 'income';
+      const jenis = isInc ? 'Pemasukan' : 'Pengeluaran';
+
+      document.getElementById('det-icon').textContent = meta.icon;
+      document.getElementById('det-icon-wrap').className =
+        'w-14 h-14 rounded-full flex items-center justify-center ' +
+        (isInc ? 'bg-light-secondary-container text-light-on-secondary-container' : 'bg-light-error-container text-light-on-error-container');
+
+      document.getElementById('det-subtitle').textContent = `${jenis} • ${tx.category}`;
+      const amtEl = document.getElementById('det-amount');
+      amtEl.textContent = `${isInc ? '+' : '-'}${SakuStore.formatRupiah(tx.amount)}`;
+      amtEl.className = 'font-display text-display-lg-mobile tabular-nums ' + (isInc ? 'text-light-secondary' : 'text-light-error');
+
+      document.getElementById('det-title').textContent = tx.note || tx.category;
+      const typeEl = document.getElementById('det-type');
+      typeEl.textContent = jenis;
+      typeEl.className = 'font-title text-title-sm ' + (isInc ? 'text-light-secondary' : 'text-light-error');
+
+      document.getElementById('det-cat').textContent = tx.category;
+      document.getElementById('det-datetime').textContent = `${SakuStore.formatDateLabel(tx.date)}, ${tx.time || '-'}`;
+      document.getElementById('det-note').textContent = tx.note || 'Tidak ada catatan.';
+
+      if (tx.receiptDataUrl) {
+        document.getElementById('det-receipt-section').hidden = false;
+        document.getElementById('det-receipt-img').src = tx.receiptDataUrl;
+      }
+
+      document.getElementById('edit-link').href = `../03-add-transaction/AddTransaction.html?id=${encodeURIComponent(tx.id)}`;
+      document.getElementById('delete-desc').textContent =
+        `Transaksi "${tx.note || tx.category}" sebesar ${SakuStore.formatRupiah(tx.amount)} akan dihapus permanen dari riwayat transaksimu.`;
+    }
+
+    function openDeleteDialog() { document.getElementById('delete-dialog').hidden = false; }
+    function closeDeleteDialog() { document.getElementById('delete-dialog').hidden = true; }
+    function confirmDelete() {
+      if (txId) SakuStore.deleteTransaction(txId);
+      window.location.replace('../04-transaction-history/TransactionHistory.html');
+    }
+  </script>
+
+
+</body></html>

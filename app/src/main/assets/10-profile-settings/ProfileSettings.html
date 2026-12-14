@@ -1,0 +1,232 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAKU — Profil &amp; Pengaturan</title>
+  <link rel="stylesheet" href="../saku-tailwind.css">
+  <link rel="stylesheet" href="../saku-fonts.css">
+  <link rel="stylesheet" href="../saku-ui.css">
+  <script src="../saku-store.js"></script>
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+
+  <!-- Header -->
+  <header class="px-page-margin py-md flex items-center justify-between anim-enter">
+    <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Profil</h1>
+  </header>
+
+  <main class="px-page-margin pb-[108px] flex flex-col gap-section-gap">
+
+    <!-- User Profile Card -->
+    <section class="anim-enter anim-delay-1 bg-light-surface border border-light-outline-variant rounded-xl p-lg flex items-center gap-md">
+      <img src="../logo.png" alt="Logo SAKU" class="w-14 h-14 rounded-2xl object-cover border border-light-outline-variant shrink-0 shadow-sm">
+      <div class="flex-1 min-w-0">
+        <h2 id="prof-name" data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface truncate">Pengguna</h2>
+        <p id="prof-sub" data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant truncate">Catatan Keuangan Pribadi</p>
+      </div>
+      <button type="button" onclick="openEditProfile()" class="tap-scale px-md py-xs rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">Edit</button>
+    </section>
+
+    <!-- Preferensi -->
+    <section class="flex flex-col gap-sm anim-enter anim-delay-2">
+      <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">PREFERENSI</h2>
+      <div class="bg-light-surface border border-light-outline-variant rounded-xl divide-y divide-light-outline-variant">
+        <div class="p-lg flex items-center justify-between gap-md">
+          <div class="flex items-center gap-md">
+            <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">payments</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Mata Uang</span>
+          </div>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">IDR (Rp)</span>
+        </div>
+        <div class="p-lg flex items-center justify-between gap-md">
+          <div class="flex items-center gap-md">
+            <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">translate</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Bahasa</span>
+          </div>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Bahasa Indonesia</span>
+        </div>
+        <button type="button" onclick="toggleTheme()" class="w-full p-lg flex items-center justify-between gap-md hover:bg-light-surface-container-low text-left">
+          <div class="flex items-center gap-md">
+            <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">dark_mode</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Tema Aplikasi</span>
+          </div>
+          <div class="flex items-center gap-xs text-light-primary">
+            <span id="theme-label" data-design-text-token="label-md" class="font-label text-label-md">Terang</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_horiz</span>
+          </div>
+        </button>
+        <div class="p-lg flex items-center justify-between gap-md">
+          <div class="flex items-center gap-md">
+            <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">notifications</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Pengingat Harian</span>
+          </div>
+          <input id="reminder-toggle" type="checkbox" onchange="toggleReminder()" aria-label="Aktifkan pengingat harian" class="w-5 h-5 rounded text-light-primary focus:ring-light-primary">
+        </div>
+      </div>
+    </section>
+
+    <!-- Data & Aplikasi -->
+    <section class="flex flex-col gap-sm anim-enter anim-delay-3">
+      <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">DATA &amp; APLIKASI</h2>
+      <div class="bg-light-surface border border-light-outline-variant rounded-xl divide-y divide-light-outline-variant">
+        <button type="button" onclick="replayOnboarding()" class="w-full p-lg flex items-center justify-between gap-md hover:bg-light-surface-container-low text-left">
+          <div class="flex items-center gap-md">
+            <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">slideshow</span>
+            <span class="font-body text-body-md text-light-on-surface">Lihat Pengenalan SAKU</span>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </button>
+        <button type="button" onclick="openResetDialog()" class="w-full p-lg flex items-center justify-between gap-md hover:bg-light-surface-container-low text-left">
+          <div class="flex items-center gap-md">
+            <span class="material-symbols-outlined text-[20px] text-light-error" aria-hidden="true">delete_forever</span>
+            <span class="font-body text-body-md text-light-error">Hapus Semua Data</span>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-light-error" aria-hidden="true">chevron_right</span>
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Edit Profile Sheet -->
+  <div id="edit-profile-sheet" hidden class="anim-backdrop fixed inset-0 z-50 bg-light-on-surface/40 flex items-end justify-center">
+    <div class="anim-sheet w-full max-w-md bg-light-surface rounded-t-2xl p-xl flex flex-col gap-md">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-title-lg text-light-on-surface">Edit Profil</h2>
+        <button type="button" onclick="closeEditProfile()" aria-label="Tutup" class="tap-scale w-10 h-10 rounded-full hover:bg-light-surface-container-low inline-flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <label class="flex flex-col gap-xs">
+        <span class="font-label text-label-md text-light-on-surface">Nama Panggilan</span>
+        <input id="input-prof-name" type="text" placeholder="Nama kamu" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
+      </label>
+      <label class="flex flex-col gap-xs">
+        <span class="font-label text-label-md text-light-on-surface">Catatan / Email (opsional)</span>
+        <input id="input-prof-sub" type="text" placeholder="Catatan Keuangan Pribadi" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
+      </label>
+      <button type="button" onclick="saveProfileForm()" class="tap-scale w-full min-h-[48px] rounded bg-light-primary text-light-on-primary font-label text-label-lg">Simpan Profil</button>
+    </div>
+  </div>
+
+  <!-- Reset Data Dialog -->
+  <div id="reset-dialog" hidden class="anim-backdrop fixed inset-0 z-50 bg-light-on-surface/40 flex items-center justify-center p-xl" role="dialog" aria-modal="true">
+    <div class="anim-pop w-full max-w-xs bg-light-surface rounded-xl p-xl flex flex-col gap-lg shadow-xl">
+      <div class="flex flex-col gap-xs">
+        <h2 class="font-headline text-title-lg text-light-on-surface">Hapus Semua Data?</h2>
+        <p class="font-body text-body-md text-light-on-surface-variant">Semua transaksi, anggaran, dan target tabungan akan dikosongkan permanen.</p>
+      </div>
+      <div class="grid grid-cols-2 gap-sm">
+        <button type="button" onclick="closeResetDialog()" class="tap-scale min-h-[48px] rounded bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-lg">Batal</button>
+        <button type="button" onclick="confirmReset()" class="tap-scale min-h-[48px] rounded bg-light-error text-light-on-error font-label text-label-lg">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="profile-toast" hidden class="anim-pop fixed bottom-[96px] left-page-margin right-page-margin z-40 bg-light-on-surface text-light-surface rounded-lg px-lg py-md flex items-center justify-between shadow-lg">
+    <span id="toast-msg" data-design-text-token="body-sm" class="font-body text-body-sm">Berhasil</span>
+  </div>
+
+  <!-- 5-Item Android Bottom Navigation Bar -->
+  <nav aria-label="Navigasi utama" class="fixed bottom-0 left-0 right-0 z-30 bg-light-surface border-t border-light-outline-variant pt-xs pb-xs">
+    <div class="grid grid-cols-5 items-center max-w-md mx-auto">
+      <a href="../02-home-dashboard/HomeDashboard.html" class="tap-scale min-h-[48px] flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+      </a>
+      <a href="../04-transaction-history/TransactionHistory.html" class="tap-scale min-h-[48px] flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">receipt_long</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Transaksi</span>
+      </a>
+      <div class="flex flex-col items-center justify-center">
+        <a href="../03-add-transaction/AddTransaction.html" aria-label="Tambah Transaksi" class="tap-scale anim-pulse-ring w-[52px] h-[52px] -mt-5 rounded-full bg-light-primary text-light-on-primary shadow-md flex items-center justify-center hover:opacity-95">
+          <span class="material-symbols-outlined text-[26px]" aria-hidden="true">add</span>
+        </a>
+      </div>
+      <a href="../06-financial-reports/FinancialReports.html" class="tap-scale min-h-[48px] flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">bar_chart</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Laporan</span>
+      </a>
+      <a href="../10-profile-settings/ProfileSettings.html" aria-current="page" class="tap-scale min-h-[48px] flex flex-col items-center justify-center gap-xs text-light-primary">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">person</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Profil</span>
+      </a>
+    </div>
+    <div class="w-[108px] h-[4px] rounded-full bg-light-outline-variant mx-auto mt-xs"></div>
+  </nav>
+
+  <script>
+    SakuStore.initCommonUI();
+
+    function renderProfile() {
+      const p = SakuStore.getProfile();
+      document.getElementById('prof-name').textContent = p.name || 'Pengguna';
+      document.getElementById('prof-sub').textContent = p.subtitle || 'Catatan Keuangan Pribadi';
+      document.getElementById('theme-label').textContent = p.theme === 'dark' ? 'Gelap' : 'Terang';
+      document.getElementById('reminder-toggle').checked = !!p.dailyReminder;
+    }
+
+    function toggleTheme() {
+      const p = SakuStore.getProfile();
+      const nextTheme = p.theme === 'dark' ? 'light' : 'dark';
+      SakuStore.saveProfile({ theme: nextTheme });
+      SakuStore.applyTheme();
+      renderProfile();
+      showToast(nextTheme === 'dark' ? 'Mode Gelap diaktifkan' : 'Mode Terang diaktifkan');
+    }
+
+    function toggleReminder() {
+      const checked = document.getElementById('reminder-toggle').checked;
+      SakuStore.saveProfile({ dailyReminder: checked });
+      showToast(checked ? 'Pengingat harian diaktifkan' : 'Pengingat harian dimatikan');
+    }
+
+    function openEditProfile() {
+      const p = SakuStore.getProfile();
+      document.getElementById('input-prof-name').value = p.name || '';
+      document.getElementById('input-prof-sub').value = p.subtitle || '';
+      document.getElementById('edit-profile-sheet').hidden = false;
+    }
+
+    function closeEditProfile() {
+      document.getElementById('edit-profile-sheet').hidden = true;
+    }
+
+    function saveProfileForm() {
+      const name = document.getElementById('input-prof-name').value.trim() || 'Pengguna';
+      const subtitle = document.getElementById('input-prof-sub').value.trim() || 'Catatan Keuangan Pribadi';
+      SakuStore.saveProfile({ name, subtitle });
+      closeEditProfile();
+      renderProfile();
+      showToast('Profil diperbarui');
+    }
+
+    function replayOnboarding() {
+      localStorage.removeItem(SakuStore.KEYS.ONBOARDED);
+      window.location.href = '../01-onboarding/Onboarding.html';
+    }
+
+    function openResetDialog() { document.getElementById('reset-dialog').hidden = false; }
+    function closeResetDialog() { document.getElementById('reset-dialog').hidden = true; }
+    function confirmReset() {
+      SakuStore.resetAllData();
+      SakuStore.applyTheme();
+      closeResetDialog();
+      renderProfile();
+      showToast('Semua data berhasil dikosongkan');
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('profile-toast');
+      document.getElementById('toast-msg').textContent = msg;
+      t.hidden = false;
+      setTimeout(() => { t.hidden = true; }, 2200);
+    }
+
+    renderProfile();
+  </script>
+
+
+</body></html>

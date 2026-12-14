@@ -1,0 +1,250 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAKU — Anggaran</title>
+  <link rel="stylesheet" href="../saku-tailwind.css">
+  <link rel="stylesheet" href="../saku-fonts.css">
+  <link rel="stylesheet" href="../saku-ui.css">
+  <script src="../saku-store.js"></script>
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body min-h-[884px] flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+
+  <!-- Contextual Top App Bar -->
+  <header class="px-page-margin py-sm flex items-center justify-between anim-enter">
+    <a href="../02-home-dashboard/HomeDashboard.html" aria-label="Kembali ke Home" class="tap-scale w-[48px] h-[48px] rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface inline-flex items-center justify-center hover:bg-light-surface-container-low">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+    </a>
+    <h1 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Anggaran</h1>
+    <div class="w-[48px]"></div>
+  </header>
+
+  <main class="flex-1 px-page-margin pb-xl flex flex-col gap-section-gap">
+
+    <!-- Period Selector & Add Button -->
+    <div class="flex items-center justify-between gap-sm anim-enter anim-delay-1">
+      <select id="budget-month-select" onchange="renderBudgets()" aria-label="Pilih periode anggaran" class="min-h-[44px] px-md rounded-full bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface"></select>
+      <button type="button" onclick="openBudgetSheet()" class="tap-scale min-h-[44px] px-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center gap-xs">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+        <span data-design-text-token="label-md">Tambah Budget</span>
+      </button>
+    </div>
+
+    <!-- Budget Content -->
+    <div id="budget-content" hidden class="flex flex-col gap-section-gap anim-enter anim-delay-2">
+      <!-- Overall Monthly Budget Card -->
+      <section class="bg-light-surface border border-light-outline-variant rounded-xl p-lg flex flex-col gap-md">
+        <div class="flex items-center justify-between">
+          <div>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Total Budget Bulanan</span>
+            <p id="bdg-total-limit" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">Rp0</p>
+          </div>
+          <span id="bdg-total-pct" data-design-text-token="title-md" class="font-headline text-title-md text-light-primary tabular-nums">0%</span>
+        </div>
+        <div class="w-full h-2.5 rounded-full bg-light-surface-container-low overflow-hidden">
+          <div id="bdg-total-bar" class="h-full bg-light-primary rounded-full progress-animated" style="width: 0%"></div>
+        </div>
+        <div class="grid grid-cols-2 gap-md pt-sm border-t border-light-outline-variant">
+          <div>
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Terpakai</span>
+            <p id="bdg-total-spent" data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface tabular-nums">Rp0</p>
+          </div>
+          <div class="text-right">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Tersisa</span>
+            <p id="bdg-total-rem" data-design-text-token="title-sm" class="font-title text-title-sm text-light-secondary tabular-nums">Rp0</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Category Budget Cards -->
+      <section class="flex flex-col gap-md">
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Anggaran per Kategori</h2>
+        <div id="budget-cards" class="flex flex-col gap-md"></div>
+      </section>
+    </div>
+
+    <!-- Empty State -->
+    <section id="budget-empty" class="anim-enter bg-light-surface border border-light-outline-variant rounded-xl p-2xl flex flex-col items-center text-center gap-md">
+      <div class="w-14 h-14 rounded-full bg-light-surface-container-low text-light-on-surface-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-[28px]" aria-hidden="true">pie_chart</span>
+      </div>
+      <div class="flex flex-col gap-xs">
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Belum ada anggaran</h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Atur batas pengeluaran bulanan agar keuangan tetap terkendali.</p>
+      </div>
+      <button type="button" onclick="openBudgetSheet()" class="tap-scale min-h-[48px] px-xl rounded bg-light-primary text-light-on-primary font-label text-label-lg">
+        <span data-design-text-token="label-lg">Buat Anggaran Pertama</span>
+      </button>
+    </section>
+
+  </main>
+
+  <!-- Add Budget Bottom Sheet -->
+  <div id="budget-sheet" hidden class="anim-backdrop fixed inset-0 z-50 bg-light-on-surface/40 flex items-end justify-center">
+    <div class="anim-sheet w-full max-w-md bg-light-surface rounded-t-2xl p-xl flex flex-col gap-lg">
+      <div class="flex items-center justify-between">
+        <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Tambah Anggaran</h2>
+        <button type="button" onclick="closeBudgetSheet()" aria-label="Tutup" class="tap-scale w-10 h-10 rounded-full hover:bg-light-surface-container-low inline-flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Kategori</span>
+        <select id="bdg-cat-input" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
+          <option value="Makanan">Makanan</option>
+          <option value="Transportasi">Transportasi</option>
+          <option value="Belanja">Belanja</option>
+          <option value="Pendidikan">Pendidikan</option>
+          <option value="Hiburan">Hiburan</option>
+          <option value="Kesehatan">Kesehatan</option>
+          <option value="Tagihan">Tagihan</option>
+          <option value="Kebutuhan Pribadi">Kebutuhan Pribadi</option>
+          <option value="Lainnya">Lainnya</option>
+        </select>
+      </label>
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Batas Bulanan (Rp)</span>
+        <input id="bdg-limit-input" type="number" min="1" placeholder="500000" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
+      </label>
+      <p id="bdg-error" hidden class="font-body text-body-sm text-light-error">Masukkan nominal batas anggaran lebih dari Rp0.</p>
+      <button type="button" onclick="saveBudgetForm()" class="tap-scale w-full min-h-[48px] rounded bg-light-primary text-light-on-primary font-label text-label-lg">
+        <span data-design-text-token="label-lg">Simpan Anggaran</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Android System Indicator -->
+  <div class="pb-xs">
+    <div class="w-[108px] h-[4px] rounded-full bg-light-outline-variant mx-auto"></div>
+  </div>
+
+  <script>
+    SakuStore.initCommonUI();
+
+    function populateMonths() {
+      const sel = document.getElementById('budget-month-select');
+      const now = new Date();
+      for (let i = 0; i < 6; i++) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+        const opt = document.createElement('option');
+        opt.value = ym;
+        opt.textContent = SakuStore.formatMonthLabel(ym);
+        sel.appendChild(opt);
+      }
+    }
+
+    function openBudgetSheet() {
+      document.getElementById('bdg-error').hidden = true;
+      document.getElementById('bdg-limit-input').value = '';
+      document.getElementById('budget-sheet').hidden = false;
+    }
+
+    function closeBudgetSheet() {
+      document.getElementById('budget-sheet').hidden = true;
+    }
+
+    function saveBudgetForm() {
+      const cat = document.getElementById('bdg-cat-input').value;
+      const limit = parseInt(document.getElementById('bdg-limit-input').value, 10);
+      if (!limit || limit <= 0) {
+        document.getElementById('bdg-error').hidden = false;
+        return;
+      }
+      const month = document.getElementById('budget-month-select').value;
+      SakuStore.saveBudget({ category: cat, limit, month });
+      closeBudgetSheet();
+      renderBudgets();
+    }
+
+    function removeBudget(id) {
+      SakuStore.deleteBudget(id);
+      renderBudgets();
+    }
+
+    function renderBudgets() {
+      const month = document.getElementById('budget-month-select').value;
+      const budgets = SakuStore.getBudgets(month);
+
+      if (budgets.length === 0) {
+        document.getElementById('budget-content').hidden = true;
+        document.getElementById('budget-empty').hidden = false;
+        return;
+      }
+
+      document.getElementById('budget-content').hidden = false;
+      document.getElementById('budget-empty').hidden = true;
+
+      const txs = SakuStore.getTransactions().filter(t => t.type === 'expense' && (t.date || '').startsWith(month));
+      const catSpent = {};
+      txs.forEach(t => { catSpent[t.category] = (catSpent[t.category] || 0) + t.amount; });
+
+      const totalLimit = budgets.reduce((s, b) => s + b.limit, 0);
+      const totalSpent = budgets.reduce((s, b) => s + (catSpent[b.category] || 0), 0);
+      const totalPct = totalLimit > 0 ? Math.round((totalSpent / totalLimit) * 100) : 0;
+      const totalRem = Math.max(0, totalLimit - totalSpent);
+
+      document.getElementById('bdg-total-limit').textContent = SakuStore.formatRupiah(totalLimit);
+      document.getElementById('bdg-total-pct').textContent = `${totalPct}%`;
+      document.getElementById('bdg-total-spent').textContent = SakuStore.formatRupiah(totalSpent);
+      document.getElementById('bdg-total-rem').textContent = SakuStore.formatRupiah(totalRem);
+
+      const totalBar = document.getElementById('bdg-total-bar');
+      totalBar.className = 'h-full rounded-full progress-animated ' + (totalPct >= 100 ? 'bg-expense-red' : totalPct >= 80 ? 'bg-warning-amber' : 'bg-light-primary');
+      requestAnimationFrame(() => { totalBar.style.width = Math.min(100, totalPct) + '%'; });
+
+      const cardsEl = document.getElementById('budget-cards');
+      cardsEl.innerHTML = budgets.map(b => {
+        const spent = catSpent[b.category] || 0;
+        const pct = b.limit > 0 ? Math.round((spent / b.limit) * 100) : 0;
+        const rem = Math.max(0, b.limit - spent);
+        const meta = SakuStore.getCategoryMeta(b.category);
+        const isWarn = pct >= 80 && pct < 100;
+        const isOver = pct >= 100;
+        const borderCls = isOver ? 'border-expense-red' : isWarn ? 'border-warning-amber' : 'border-light-outline-variant';
+        const barCls = isOver ? 'bg-expense-red' : isWarn ? 'bg-warning-amber' : 'bg-light-primary';
+        const statusText = isOver
+          ? `Melebihi batas`
+          : isWarn
+          ? `Hampir habis • Sisa ${SakuStore.formatRupiah(rem)}`
+          : `Sisa ${SakuStore.formatRupiah(rem)}`;
+        const statusColor = isOver ? 'text-light-error' : isWarn ? 'text-light-warning' : 'text-light-on-surface-variant';
+
+        return `
+          <article class="bg-light-surface border ${borderCls} rounded-lg p-lg flex flex-col gap-md">
+            <div class="flex items-center justify-between gap-sm">
+              <div class="flex items-center gap-md min-w-0">
+                <div class="w-10 h-10 rounded bg-light-surface-container-low text-light-on-surface flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">${meta.icon}</span>
+                </div>
+                <div class="min-w-0">
+                  <h3 class="font-title text-title-sm text-light-on-surface truncate">${SakuStore.escapeHtml(b.category)}</h3>
+                  <p class="font-body text-body-sm ${statusColor} tabular-nums">${statusText}</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-sm shrink-0">
+                <span class="font-label text-label-md ${isOver ? 'text-light-error' : isWarn ? 'text-light-warning' : 'text-light-primary'} tabular-nums">${pct}%</span>
+                <button type="button" onclick="removeBudget('${b.id}')" aria-label="Hapus budget ${SakuStore.escapeHtml(b.category)}" class="tap-scale w-8 h-8 rounded-full hover:bg-light-surface-container-low text-light-on-surface-variant inline-flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                </button>
+              </div>
+            </div>
+            <div class="w-full h-2 rounded-full bg-light-surface-container-low overflow-hidden">
+              <div class="h-full ${barCls} rounded-full progress-animated" style="width: ${Math.min(100, pct)}%"></div>
+            </div>
+            <div class="flex items-center justify-between text-body-sm text-light-on-surface-variant tabular-nums">
+              <span>Terpakai ${SakuStore.formatRupiah(spent)}</span>
+              <span>Batas ${SakuStore.formatRupiah(b.limit)}</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    populateMonths();
+    renderBudgets();
+  </script>
+
+
+</body></html>

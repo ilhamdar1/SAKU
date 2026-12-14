@@ -1,0 +1,251 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAKU — Target Tabungan</title>
+  <link rel="stylesheet" href="../saku-tailwind.css">
+  <link rel="stylesheet" href="../saku-fonts.css">
+  <link rel="stylesheet" href="../saku-ui.css">
+  <script src="../saku-store.js"></script>
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body min-h-[884px] flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+
+  <!-- Contextual Top App Bar -->
+  <header class="px-page-margin py-sm flex items-center justify-between anim-enter">
+    <a href="../02-home-dashboard/HomeDashboard.html" aria-label="Kembali ke Home" class="tap-scale w-[48px] h-[48px] rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface inline-flex items-center justify-center hover:bg-light-surface-container-low">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+    </a>
+    <h1 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Target Tabungan</h1>
+    <div class="w-[48px]"></div>
+  </header>
+
+  <main class="flex-1 px-page-margin pb-xl flex flex-col gap-section-gap">
+
+    <!-- Top Summary & Create Button -->
+    <div class="flex items-center justify-between gap-sm anim-enter anim-delay-1">
+      <div>
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Total Terkumpul</span>
+        <p id="goals-total-saved" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tabular-nums">Rp0</p>
+      </div>
+      <button type="button" onclick="openCreateGoal()" class="tap-scale min-h-[44px] px-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center gap-xs">
+        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+        <span data-design-text-token="label-md">Buat Target</span>
+      </button>
+    </div>
+
+    <!-- Goals List -->
+    <div id="goals-list" hidden class="flex flex-col gap-md anim-enter anim-delay-2"></div>
+
+    <!-- Empty State -->
+    <section id="goals-empty" class="anim-enter bg-light-surface border border-light-outline-variant rounded-xl p-2xl flex flex-col items-center text-center gap-md">
+      <div class="w-14 h-14 rounded-full bg-light-surface-container-low text-light-on-surface-variant flex items-center justify-center">
+        <span class="material-symbols-outlined text-[28px]" aria-hidden="true">savings</span>
+      </div>
+      <div class="flex flex-col gap-xs">
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Belum ada target tabungan</h2>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Mulai rencanakan tujuan finansialmu sedikit demi sedikit.</p>
+      </div>
+      <button type="button" onclick="openCreateGoal()" class="tap-scale min-h-[48px] px-xl rounded bg-light-primary text-light-on-primary font-label text-label-lg">
+        <span data-design-text-token="label-lg">Buat Target Pertama</span>
+      </button>
+    </section>
+
+  </main>
+
+  <!-- Add Savings Sheet -->
+  <div id="saving-sheet" hidden class="anim-backdrop fixed inset-0 z-50 bg-light-on-surface/40 flex items-end justify-center">
+    <div class="anim-sheet w-full max-w-md bg-light-surface rounded-t-2xl p-xl flex flex-col gap-md">
+      <div class="flex items-center justify-between">
+        <h2 id="saving-sheet-title" data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Tambah Tabungan</h2>
+        <button type="button" onclick="closeSheets()" aria-label="Tutup" class="tap-scale w-10 h-10 rounded-full hover:bg-light-surface-container-low inline-flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Nominal Setoran (Rp)</span>
+        <input id="saving-amount-input" type="number" min="1" placeholder="500000" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
+      </label>
+      <p id="saving-error" hidden class="font-body text-body-sm text-light-error">Masukkan nominal setoran lebih dari Rp0.</p>
+      <button type="button" onclick="submitSaving()" class="tap-scale w-full min-h-[48px] rounded bg-light-primary text-light-on-primary font-label text-label-lg">
+        <span data-design-text-token="label-lg">Simpan Setoran</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Create/Edit Goal Sheet -->
+  <div id="create-goal-sheet" hidden class="anim-backdrop fixed inset-0 z-50 bg-light-on-surface/40 flex items-end justify-center">
+    <div class="anim-sheet w-full max-w-md bg-light-surface rounded-t-2xl p-xl flex flex-col gap-md">
+      <div class="flex items-center justify-between">
+        <h2 id="goal-sheet-title" data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Buat Target Tabungan</h2>
+        <button type="button" onclick="closeSheets()" aria-label="Tutup" class="tap-scale w-10 h-10 rounded-full hover:bg-light-surface-container-low inline-flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Nama Target</span>
+        <input id="goal-name-input" type="text" placeholder="Contoh: Beli Laptop" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
+      </label>
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Target Nominal (Rp)</span>
+        <input id="goal-target-input" type="number" min="1" placeholder="12000000" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
+      </label>
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Target Tanggal (opsional)</span>
+        <input id="goal-date-input" type="date" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
+      </label>
+      <p id="goal-error" hidden class="font-body text-body-sm text-light-error">Lengkapi nama target dan nominal target.</p>
+      <div class="flex gap-sm">
+        <button id="goal-delete-btn" type="button" hidden onclick="removeEditingGoal()" class="tap-scale min-h-[48px] px-lg rounded bg-light-error-container text-light-on-error-container font-label text-label-lg">Hapus</button>
+        <button type="button" onclick="submitGoal()" class="tap-scale flex-1 min-h-[48px] rounded bg-light-primary text-light-on-primary font-label text-label-lg">
+          <span data-design-text-token="label-lg">Simpan Target</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Android System Indicator -->
+  <div class="pb-xs">
+    <div class="w-[108px] h-[4px] rounded-full bg-light-outline-variant mx-auto"></div>
+  </div>
+
+  <script>
+    SakuStore.initCommonUI();
+
+    let activeDepositGoalId = null;
+    let editingGoalId = null;
+
+    function openAddSaving(id, name) {
+      activeDepositGoalId = id;
+      document.getElementById('saving-error').hidden = true;
+      document.getElementById('saving-amount-input').value = '';
+      document.getElementById('saving-sheet-title').textContent = 'Tambah Tabungan — ' + name;
+      document.getElementById('saving-sheet').hidden = false;
+    }
+
+    function openCreateGoal(goalId) {
+      editingGoalId = goalId || null;
+      document.getElementById('goal-error').hidden = true;
+      const delBtn = document.getElementById('goal-delete-btn');
+      if (editingGoalId) {
+        const g = SakuStore.getGoals().find(x => x.id === editingGoalId);
+        if (g) {
+          document.getElementById('goal-sheet-title').textContent = 'Edit Target Tabungan';
+          document.getElementById('goal-name-input').value = g.name;
+          document.getElementById('goal-target-input').value = g.targetAmount;
+          document.getElementById('goal-date-input').value = g.targetDate || '';
+          delBtn.hidden = false;
+        }
+      } else {
+        document.getElementById('goal-sheet-title').textContent = 'Buat Target Tabungan';
+        document.getElementById('goal-name-input').value = '';
+        document.getElementById('goal-target-input').value = '';
+        document.getElementById('goal-date-input').value = '';
+        delBtn.hidden = true;
+      }
+      document.getElementById('create-goal-sheet').hidden = false;
+    }
+
+    function closeSheets() {
+      document.getElementById('saving-sheet').hidden = true;
+      document.getElementById('create-goal-sheet').hidden = true;
+    }
+
+    function submitSaving() {
+      const amt = parseInt(document.getElementById('saving-amount-input').value, 10);
+      if (!amt || amt <= 0) {
+        document.getElementById('saving-error').hidden = false;
+        return;
+      }
+      if (activeDepositGoalId) {
+        SakuStore.addGoalDeposit(activeDepositGoalId, amt);
+      }
+      closeSheets();
+      renderGoals();
+    }
+
+    function submitGoal() {
+      const name = document.getElementById('goal-name-input').value.trim();
+      const targetAmount = parseInt(document.getElementById('goal-target-input').value, 10);
+      const targetDate = document.getElementById('goal-date-input').value;
+      if (!name || !targetAmount || targetAmount <= 0) {
+        document.getElementById('goal-error').hidden = false;
+        return;
+      }
+      SakuStore.saveGoal({ id: editingGoalId, name, targetAmount, targetDate });
+      closeSheets();
+      renderGoals();
+    }
+
+    function removeEditingGoal() {
+      if (editingGoalId) {
+        SakuStore.deleteGoal(editingGoalId);
+      }
+      closeSheets();
+      renderGoals();
+    }
+
+    function renderGoals() {
+      const goals = SakuStore.getGoals();
+      const totalSaved = goals.reduce((s, g) => s + (g.savedAmount || 0), 0);
+      document.getElementById('goals-total-saved').textContent = SakuStore.formatRupiah(totalSaved);
+
+      const listEl = document.getElementById('goals-list');
+      const emptyEl = document.getElementById('goals-empty');
+
+      if (goals.length === 0) {
+        listEl.hidden = true;
+        emptyEl.hidden = false;
+        return;
+      }
+
+      emptyEl.hidden = true;
+      listEl.hidden = false;
+      listEl.innerHTML = goals.map(g => {
+        const pct = g.targetAmount > 0 ? Math.min(100, Math.round(((g.savedAmount || 0) / g.targetAmount) * 1000) / 10) : 0;
+        const barPct = Math.min(100, pct);
+        const dateStr = g.targetDate ? `Target: ${SakuStore.formatDateLabel(g.targetDate)}` : 'Tanpa tenggat waktu';
+        return `
+          <article class="bg-light-surface border border-light-outline-variant rounded-xl p-lg flex flex-col gap-md">
+            <div class="flex items-start justify-between gap-md">
+              <div class="flex items-center gap-md min-w-0">
+                <div class="w-11 h-11 rounded-lg bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[22px]" aria-hidden="true">savings</span>
+                </div>
+                <div class="min-w-0">
+                  <h2 class="font-headline text-title-md text-light-on-surface truncate">${SakuStore.escapeHtml(g.name)}</h2>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">${SakuStore.escapeHtml(dateStr)}</p>
+                </div>
+              </div>
+              <span class="font-label text-label-md text-light-primary tabular-nums shrink-0">${pct}%</span>
+            </div>
+
+            <div class="w-full h-2.5 rounded-full bg-light-surface-container-low overflow-hidden">
+              <div class="h-full bg-light-primary rounded-full progress-animated" style="width: ${barPct}%"></div>
+            </div>
+
+            <div class="flex items-center justify-between text-body-sm tabular-nums">
+              <span class="text-light-on-surface font-title text-title-sm">${SakuStore.formatRupiah(g.savedAmount || 0)}</span>
+              <span class="text-light-on-surface-variant">dari ${SakuStore.formatRupiah(g.targetAmount)}</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-sm pt-xs">
+              <button type="button" onclick="openAddSaving('${g.id}', '${SakuStore.escapeHtml(g.name)}')" class="tap-scale min-h-[44px] rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md inline-flex items-center justify-center gap-xs">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">savings</span>
+                <span>Tambah Saldo</span>
+              </button>
+              <button type="button" onclick="openCreateGoal('${g.id}')" class="tap-scale min-h-[44px] rounded bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-md inline-flex items-center justify-center gap-xs">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                <span>Edit Target</span>
+              </button>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    renderGoals();
+  </script>
+
+
+</body></html>

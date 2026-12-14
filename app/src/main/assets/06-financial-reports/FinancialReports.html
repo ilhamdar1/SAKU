@@ -1,0 +1,298 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAKU — Laporan Keuangan</title>
+  <link rel="stylesheet" href="../saku-tailwind.css">
+  <link rel="stylesheet" href="../saku-fonts.css">
+  <link rel="stylesheet" href="../saku-ui.css">
+  <script src="../saku-store.js"></script>
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+
+  <!-- Header -->
+  <header class="px-page-margin py-md flex items-center justify-between anim-enter">
+    <h1 data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface">Laporan Keuangan</h1>
+    <span data-design-text-token="label-md" id="period-badge" class="font-label text-label-md text-light-on-surface-variant">-</span>
+  </header>
+
+  <main class="px-page-margin pb-[108px] flex flex-col gap-section-gap">
+
+    <!-- Period Selector -->
+    <div class="grid grid-cols-3 gap-xs p-xs rounded-lg bg-light-surface-container-low border border-light-outline-variant anim-enter anim-delay-1" role="tablist">
+      <button type="button" onclick="setPeriod(&#39;weekly&#39;, this)" class="period-btn tap-scale min-h-[40px] rounded text-light-on-surface-variant font-label text-label-md">
+        <span data-design-text-token="label-md">Mingguan</span>
+      </button>
+      <button type="button" onclick="setPeriod(&#39;monthly&#39;, this)" class="period-btn tap-scale min-h-[40px] rounded bg-light-surface text-light-primary font-label text-label-md shadow-sm">
+        <span data-design-text-token="label-md">Bulanan</span>
+      </button>
+      <button type="button" onclick="setPeriod(&#39;yearly&#39;, this)" class="period-btn tap-scale min-h-[40px] rounded text-light-on-surface-variant font-label text-label-md">
+        <span data-design-text-token="label-md">Tahunan</span>
+      </button>
+    </div>
+
+    <!-- Financial Summary -->
+    <section class="bg-light-surface border border-light-outline-variant rounded-xl p-lg flex flex-col gap-md anim-enter anim-delay-2">
+      <div class="flex items-center justify-between">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Arus Kas Bersih</span>
+        <span id="rep-net" data-design-text-token="title-lg" class="font-headline text-title-lg text-light-primary tabular-nums">Rp0</span>
+      </div>
+      <div class="grid grid-cols-2 gap-md pt-md border-t border-light-outline-variant">
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Total Pemasukan</span>
+          <span id="rep-inc" data-design-text-token="title-md" class="font-headline text-title-md text-light-secondary tabular-nums">Rp0</span>
+        </div>
+        <div class="flex flex-col gap-xs">
+          <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Total Pengeluaran</span>
+          <span id="rep-exp" data-design-text-token="title-md" class="font-headline text-title-md text-light-error tabular-nums">Rp0</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Income vs Expense Bar Chart -->
+    <section class="bg-light-surface border border-light-outline-variant rounded-xl p-lg flex flex-col gap-md anim-enter anim-delay-3">
+      <div class="flex flex-wrap items-center justify-between gap-xs">
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Pemasukan vs Pengeluaran</h2>
+        <div class="flex items-center gap-md">
+          <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+            <span class="w-2.5 h-2.5 rounded-sm bg-emerald-green"></span>Masuk
+          </span>
+          <span class="inline-flex items-center gap-xs font-label text-label-sm text-light-on-surface-variant">
+            <span class="w-2.5 h-2.5 rounded-sm bg-expense-red"></span>Keluar
+          </span>
+        </div>
+      </div>
+
+      <svg id="bar-chart-svg" viewBox="0 0 320 150" class="w-full h-36" role="img" aria-label="Grafik batang pemasukan dan pengeluaran"></svg>
+    </section>
+
+    <!-- Expense Breakdown Donut Chart & Ranking -->
+    <section class="bg-light-surface border border-light-outline-variant rounded-xl p-lg flex flex-col gap-lg anim-enter anim-delay-4">
+      <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Distribusi Pengeluaran</h2>
+
+      <div id="donut-filled" hidden class="flex flex-col gap-lg">
+        <div class="flex items-center gap-lg">
+          <svg id="donut-svg" viewBox="0 0 120 120" class="w-28 h-28 shrink-0" role="img" aria-label="Diagram donat pengeluaran per kategori"></svg>
+          <div id="donut-legend" class="flex-1 flex flex-col gap-sm"></div>
+        </div>
+
+        <!-- Category Ranking -->
+        <div class="flex flex-col gap-sm pt-md border-t border-light-outline-variant">
+          <h3 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">PERINGKAT KATEGORI</h3>
+          <div id="cat-ranking" class="flex flex-col gap-sm"></div>
+        </div>
+      </div>
+
+      <div id="donut-empty" class="py-lg flex flex-col items-center text-center gap-sm">
+        <span class="material-symbols-outlined text-[32px] text-light-on-surface-variant" aria-hidden="true">donut_large</span>
+        <p class="font-body text-body-md text-light-on-surface-variant">Belum ada pengeluaran pada periode ini.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 5-Item Android Bottom Navigation Bar -->
+  <nav aria-label="Navigasi utama" class="fixed bottom-0 left-0 right-0 z-30 bg-light-surface border-t border-light-outline-variant pt-xs pb-xs">
+    <div class="grid grid-cols-5 items-center max-w-md mx-auto">
+      <a href="../02-home-dashboard/HomeDashboard.html" class="tap-scale min-h-[48px] flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+      </a>
+      <a href="../04-transaction-history/TransactionHistory.html" class="tap-scale min-h-[48px] flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">receipt_long</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Transaksi</span>
+      </a>
+      <div class="flex flex-col items-center justify-center">
+        <a href="../03-add-transaction/AddTransaction.html" aria-label="Tambah Transaksi" class="tap-scale anim-pulse-ring w-[52px] h-[52px] -mt-5 rounded-full bg-light-primary text-light-on-primary shadow-md flex items-center justify-center hover:opacity-95">
+          <span class="material-symbols-outlined text-[26px]" aria-hidden="true">add</span>
+        </a>
+      </div>
+      <a href="../06-financial-reports/FinancialReports.html" aria-current="page" class="tap-scale min-h-[48px] flex flex-col items-center justify-center gap-xs text-light-primary">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">bar_chart</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Laporan</span>
+      </a>
+      <a href="../10-profile-settings/ProfileSettings.html" class="tap-scale min-h-[48px] flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Profil</span>
+      </a>
+    </div>
+    <div class="w-[108px] h-[4px] rounded-full bg-light-outline-variant mx-auto mt-xs"></div>
+  </nav>
+
+  <script>
+    SakuStore.initCommonUI();
+    let activePeriod = 'monthly';
+
+    function setPeriod(key, btn) {
+      activePeriod = key;
+      document.querySelectorAll('.period-btn').forEach(b => {
+        b.className = 'period-btn tap-scale min-h-[40px] rounded text-light-on-surface-variant font-label text-label-md';
+      });
+      btn.className = 'period-btn tap-scale min-h-[40px] rounded bg-light-surface text-light-primary font-label text-label-md shadow-sm';
+      renderReports();
+    }
+
+    function filterByPeriod(txs, period) {
+      const now = new Date();
+      const curMonth = SakuStore.getCurrentMonth();
+      const curYear = String(now.getFullYear());
+      if (period === 'weekly') {
+        const weekAgo = new Date(now);
+        weekAgo.setDate(now.getDate() - 6);
+        const startIso = `${weekAgo.getFullYear()}-${String(weekAgo.getMonth() + 1).padStart(2, '0')}-${String(weekAgo.getDate()).padStart(2, '0')}`;
+        return txs.filter(t => t.date >= startIso);
+      }
+      if (period === 'monthly') {
+        return txs.filter(t => (t.date || '').startsWith(curMonth));
+      }
+      return txs.filter(t => (t.date || '').startsWith(curYear));
+    }
+
+    function buildBuckets(txs, period) {
+      const now = new Date();
+      if (period === 'monthly') {
+        const buckets = [];
+        for (let i = 3; i >= 0; i--) {
+          const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+          const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+          const label = SakuStore.MONTHS_ID[d.getMonth()];
+          let inc = 0, exp = 0;
+          txs.filter(t => (t.date || '').startsWith(ym)).forEach(t => {
+            if (t.type === 'income') inc += t.amount; else exp += t.amount;
+          });
+          buckets.push({ label, inc, exp, active: i === 0 });
+        }
+        return buckets;
+      }
+      if (period === 'weekly') {
+        const buckets = [];
+        for (let i = 3; i >= 0; i--) {
+          const d = new Date(now);
+          d.setDate(now.getDate() - i);
+          const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+          const label = `${d.getDate()}/${d.getMonth() + 1}`;
+          let inc = 0, exp = 0;
+          txs.filter(t => t.date === iso).forEach(t => {
+            if (t.type === 'income') inc += t.amount; else exp += t.amount;
+          });
+          buckets.push({ label, inc, exp, active: i === 0 });
+        }
+        return buckets;
+      }
+      const curY = now.getFullYear();
+      const buckets = [];
+      for (let i = 3; i >= 0; i--) {
+        const y = String(curY - i);
+        let inc = 0, exp = 0;
+        txs.filter(t => (t.date || '').startsWith(y)).forEach(t => {
+          if (t.type === 'income') inc += t.amount; else exp += t.amount;
+        });
+        buckets.push({ label: y, inc, exp, active: i === 0 });
+      }
+      return buckets;
+    }
+
+    function renderReports() {
+      const allTxs = SakuStore.getTransactions();
+      const now = new Date();
+      const badgeMap = {
+        weekly: '7 Hari Terakhir',
+        monthly: SakuStore.formatMonthLabel(SakuStore.getCurrentMonth()),
+        yearly: `Tahun ${now.getFullYear()}`
+      };
+      document.getElementById('period-badge').textContent = badgeMap[activePeriod];
+
+      const periodTxs = filterByPeriod(allTxs, activePeriod);
+      let inc = 0, exp = 0;
+      const catTotals = {};
+      periodTxs.forEach(t => {
+        if (t.type === 'income') inc += t.amount;
+        else {
+          exp += t.amount;
+          catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
+        }
+      });
+
+      const net = inc - exp;
+      const netEl = document.getElementById('rep-net');
+      netEl.textContent = (net > 0 ? '+' : net < 0 ? '-' : '') + SakuStore.formatRupiah(net);
+      netEl.className = 'font-headline text-title-lg tabular-nums ' + (net < 0 ? 'text-light-error' : 'text-light-primary');
+      document.getElementById('rep-inc').textContent = SakuStore.formatRupiah(inc);
+      document.getElementById('rep-exp').textContent = SakuStore.formatRupiah(exp);
+
+      // Bar chart
+      const buckets = buildBuckets(allTxs, activePeriod);
+      const maxVal = Math.max(1, ...buckets.flatMap(b => [b.inc, b.exp]));
+      const xPositions = [34, 104, 174, 244];
+      const barsHtml = buckets.map((b, idx) => {
+        const x = xPositions[idx];
+        const incH = b.inc > 0 ? Math.max(6, Math.round((b.inc / maxVal) * 92)) : 2;
+        const expH = b.exp > 0 ? Math.max(6, Math.round((b.exp / maxVal) * 92)) : 2;
+        const incFill = b.active ? '#166534' : '#22C55E';
+        return `
+          <rect x="${x}" y="${120 - incH}" width="14" height="${incH}" rx="4" fill="${b.inc > 0 ? incFill : '#CBD5E1'}"></rect>
+          <rect x="${x + 18}" y="${120 - expH}" width="14" height="${expH}" rx="4" fill="${b.exp > 0 ? '#EF4444' : '#E2E8F0'}"></rect>
+          <text x="${x + 16}" y="138" text-anchor="middle" fill="${b.active ? '#166534' : '#64748B'}" font-size="11" font-weight="${b.active ? '600' : '400'}" font-family="Inter">${SakuStore.escapeHtml(b.label)}</text>
+        `;
+      }).join('');
+
+      document.getElementById('bar-chart-svg').innerHTML = `
+        <line x1="20" y1="20" x2="310" y2="20" stroke="#E2E8F0" stroke-dasharray="3 3"></line>
+        <line x1="20" y1="70" x2="310" y2="70" stroke="#E2E8F0" stroke-dasharray="3 3"></line>
+        <line x1="20" y1="120" x2="310" y2="120" stroke="#CBD5E1"></line>
+        ${barsHtml}
+      `;
+
+      // Donut & Ranking
+      const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
+      if (sortedCats.length === 0 || exp === 0) {
+        document.getElementById('donut-filled').hidden = true;
+        document.getElementById('donut-empty').hidden = false;
+        return;
+      }
+
+      document.getElementById('donut-filled').hidden = false;
+      document.getElementById('donut-empty').hidden = true;
+
+      const circ = 2 * Math.PI * 44; // ~276.46
+      let offset = 0;
+      const top4 = sortedCats.slice(0, 4);
+      const segments = top4.map(([cat, amt]) => {
+        const meta = SakuStore.getCategoryMeta(cat);
+        const len = (amt / exp) * circ;
+        const seg = `<circle cx="60" cy="60" r="44" fill="none" stroke="${meta.color}" stroke-width="16" stroke-dasharray="${len.toFixed(1)} ${circ.toFixed(1)}" stroke-dashoffset="${(-offset).toFixed(1)}" transform="rotate(-90 60 60)"></circle>`;
+        offset += len;
+        return seg;
+      }).join('');
+
+      document.getElementById('donut-svg').innerHTML = `
+        <circle cx="60" cy="60" r="44" fill="none" stroke="#F1F5F9" stroke-width="16"></circle>
+        ${segments}
+        <text x="60" y="57" text-anchor="middle" fill="#17211B" font-size="12" font-weight="700" font-family="Plus Jakarta Sans">${SakuStore.formatShortRupiah(exp)}</text>
+        <text x="60" y="71" text-anchor="middle" fill="#64748B" font-size="10" font-family="Inter">Total</text>
+      `;
+
+      document.getElementById('donut-legend').innerHTML = top4.map(([cat, amt]) => {
+        const meta = SakuStore.getCategoryMeta(cat);
+        const pct = Math.round((amt / exp) * 100);
+        return `
+          <div class="flex items-center justify-between text-body-sm">
+            <span class="inline-flex items-center gap-xs text-light-on-surface truncate"><span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${meta.color}"></span>${SakuStore.escapeHtml(cat)}</span>
+            <span class="font-title text-title-sm tabular-nums">${pct}%</span>
+          </div>`;
+      }).join('');
+
+      document.getElementById('cat-ranking').innerHTML = sortedCats.map(([cat, amt], idx) => `
+        <div class="flex items-center justify-between">
+          <span class="font-body text-body-md text-light-on-surface">${idx + 1}. ${SakuStore.escapeHtml(cat)}</span>
+          <span class="font-title text-title-sm text-light-on-surface tabular-nums">${SakuStore.formatRupiah(amt)}</span>
+        </div>
+      `).join('');
+    }
+
+    renderReports();
+  </script>
+
+
+</body></html>

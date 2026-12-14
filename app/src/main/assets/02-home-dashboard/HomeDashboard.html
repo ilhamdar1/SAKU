@@ -1,0 +1,324 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAKU — Home Dashboard</title>
+  <link rel="stylesheet" href="../saku-tailwind.css">
+  <link rel="stylesheet" href="../saku-fonts.css">
+  <link rel="stylesheet" href="../saku-ui.css">
+  <script src="../saku-store.js"></script>
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+
+  <!-- Top Header -->
+  <header class="px-page-margin py-md flex items-center justify-between gap-md anim-enter">
+    <div class="flex items-center gap-md">
+      <a href="../10-profile-settings/ProfileSettings.html" class="tap-scale shrink-0">
+        <img src="../logo.png" alt="Logo SAKU" class="w-11 h-11 rounded-xl object-cover border border-light-outline-variant shadow-sm">
+      </a>
+      <div>
+        <h1 id="greeting-name" data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Halo, Pengguna!</h1>
+        <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Bagaimana keuanganmu hari ini?</p>
+      </div>
+    </div>
+    <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" onclick="toggleNotif()" aria-label="Notifikasi" class="tap-scale relative w-[48px] h-[48px] rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface inline-flex items-center justify-center hover:bg-light-surface-container-low">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+      <span id="notif-dot" hidden class="w-2 h-2 rounded-full bg-light-error absolute top-3 right-3"></span>
+    </button>
+  </header>
+
+  <main class="px-page-margin pb-[108px] flex flex-col gap-section-gap">
+
+    <!-- Total Balance Card -->
+    <section aria-label="Total Saldo" class="anim-enter anim-delay-1">
+      <article data-component-id="card-elevated" data-component-type="card" data-component-variant="elevated" class="bg-light-primary text-light-on-primary rounded-xl p-xl flex flex-col gap-lg shadow-sm">
+        <div class="flex items-center justify-between gap-sm">
+          <div class="flex flex-col gap-xs">
+            <span data-design-text-token="label-md" class="font-label text-label-md opacity-90">Total Saldo</span>
+            <p id="balance-amount" data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile tabular-nums">Rp0</p>
+          </div>
+          <button type="button" onclick="toggleBalance()" aria-label="Sembunyikan atau tampilkan saldo" class="tap-scale w-[48px] h-[48px] rounded-full bg-light-on-primary/15 text-light-on-primary inline-flex items-center justify-center hover:bg-light-on-primary/25">
+            <span id="eye-icon" class="material-symbols-outlined text-[22px]" aria-hidden="true">visibility</span>
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between pt-md border-t border-light-on-primary/20">
+          <span class="inline-flex items-center gap-xs font-label text-label-md text-light-on-primary opacity-90">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit_note</span>
+            <span data-design-text-token="label-md">Pencatatan Manual</span>
+          </span>
+          <a href="../09-savings-goals/SavingsGoals.html" class="tap-scale inline-flex items-center gap-xs font-label text-label-md text-light-on-primary hover:underline">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">savings</span>
+            <span data-design-text-token="label-md">Target Tabungan</span>
+          </a>
+        </div>
+      </article>
+    </section>
+
+    <!-- Financial Summary (Pemasukan & Pengeluaran) -->
+    <section class="grid grid-cols-2 gap-md anim-enter anim-delay-2" aria-label="Ringkasan Bulan Ini">
+      <article class="bg-light-surface border border-light-outline-variant rounded-lg p-lg flex flex-col gap-sm">
+        <div class="flex items-center gap-sm">
+          <div class="w-8 h-8 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_downward</span>
+          </div>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Pemasukan</span>
+        </div>
+        <p id="home-income" data-design-text-token="title-md" class="font-headline text-title-md text-light-secondary tabular-nums">Rp0</p>
+      </article>
+
+      <article class="bg-light-surface border border-light-outline-variant rounded-lg p-lg flex flex-col gap-sm">
+        <div class="flex items-center gap-sm">
+          <div class="w-8 h-8 rounded-full bg-light-error-container text-light-on-error-container flex items-center justify-center">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">arrow_upward</span>
+          </div>
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Pengeluaran</span>
+        </div>
+        <p id="home-expense" data-design-text-token="title-md" class="font-headline text-title-md text-light-error tabular-nums">Rp0</p>
+      </article>
+    </section>
+
+    <!-- Monthly Budget Overview -->
+    <section aria-label="Budget Bulan Ini" class="anim-enter anim-delay-3">
+      <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="bg-light-surface border border-light-outline-variant rounded-lg p-lg flex flex-col gap-md">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Budget Bulan Ini</h2>
+          <a href="../07-budget-management/BudgetManagement.html" class="font-label text-label-md text-light-primary hover:underline">
+            <span data-design-text-token="label-md">Atur</span>
+          </a>
+        </div>
+
+        <div id="home-budget-filled" hidden class="flex flex-col gap-md">
+          <div class="flex items-baseline justify-between gap-sm">
+            <div>
+              <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Terpakai</span>
+              <p id="home-budget-spent" data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface tabular-nums">Rp0</p>
+            </div>
+            <span id="home-budget-pct" data-design-text-token="label-lg" class="font-label text-label-lg text-light-primary tabular-nums">0%</span>
+          </div>
+
+          <div class="w-full h-2.5 rounded-full bg-light-surface-container-low overflow-hidden">
+            <div id="home-budget-bar" class="h-full bg-light-primary rounded-full progress-animated" style="width: 0%"></div>
+          </div>
+
+          <div class="flex items-center justify-between">
+            <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Sisa anggaran bulan ini</span>
+            <span id="home-budget-rem" data-design-text-token="label-md" class="font-label text-label-md text-light-secondary tabular-nums">Rp0</span>
+          </div>
+        </div>
+
+        <div id="home-budget-empty" class="flex items-center justify-between gap-md py-xs">
+          <p class="font-body text-body-sm text-light-on-surface-variant">Belum ada anggaran bulan ini.</p>
+          <a href="../07-budget-management/BudgetManagement.html" class="tap-scale shrink-0 px-md py-xs rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">Buat Budget</a>
+        </div>
+      </article>
+    </section>
+
+    <!-- Spending Insights -->
+    <section class="bg-light-surface border border-light-outline-variant rounded-lg p-lg flex flex-col gap-md anim-enter anim-delay-4" aria-label="Ringkasan Pengeluaran">
+      <div class="flex items-center justify-between">
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Pengeluaran Terbesar</h2>
+        <a href="../06-financial-reports/FinancialReports.html" class="font-label text-label-md text-light-primary hover:underline">
+          <span data-design-text-token="label-md">Lihat Semua</span>
+        </a>
+      </div>
+
+      <div id="home-top-categories" class="flex flex-col gap-md"></div>
+      <p id="home-top-empty" class="font-body text-body-sm text-light-on-surface-variant py-xs">Belum ada pengeluaran tercatat bulan ini.</p>
+    </section>
+
+    <!-- Recent Transactions -->
+    <section class="flex flex-col gap-md anim-enter anim-delay-5" aria-label="Transaksi Terakhir">
+      <div class="flex items-center justify-between">
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Transaksi Terakhir</h2>
+        <a href="../04-transaction-history/TransactionHistory.html" class="font-label text-label-md text-light-primary hover:underline">
+          <span data-design-text-token="label-md">Lihat Semua</span>
+        </a>
+      </div>
+
+      <div id="home-recent-list" hidden class="bg-light-surface border border-light-outline-variant rounded-lg divide-y divide-light-outline-variant"></div>
+
+      <div id="home-recent-empty" class="bg-light-surface border border-light-outline-variant rounded-lg p-xl flex flex-col items-center text-center gap-sm">
+        <div class="w-12 h-12 rounded-full bg-light-surface-container-low text-light-on-surface-variant flex items-center justify-center">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">receipt_long</span>
+        </div>
+        <p class="font-title text-title-sm text-light-on-surface">Belum ada transaksi</p>
+        <p class="font-body text-body-sm text-light-on-surface-variant">Mulai catat pemasukan atau pengeluaran pertamamu.</p>
+        <a href="../03-add-transaction/AddTransaction.html" class="tap-scale mt-xs min-h-[42px] px-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center gap-xs">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span>Catat Transaksi</span>
+        </a>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Notification Snackbar -->
+  <div id="notif-toast" hidden class="anim-pop fixed bottom-[96px] left-page-margin right-page-margin z-40 bg-light-on-surface text-light-surface rounded-lg px-lg py-md flex items-center justify-between shadow-lg">
+    <span id="notif-msg" data-design-text-token="body-sm" class="font-body text-body-sm">Belum ada notifikasi baru.</span>
+    <button type="button" onclick="toggleNotif()" class="font-label text-label-md text-emerald-green ml-md">Tutup</button>
+  </div>
+
+  <!-- 5-Item Android Bottom Navigation Bar -->
+  <nav aria-label="Navigasi utama" class="fixed bottom-0 left-0 right-0 z-30 bg-light-surface border-t border-light-outline-variant pt-xs pb-xs">
+    <div class="grid grid-cols-5 items-center max-w-md mx-auto">
+      <a href="../02-home-dashboard/HomeDashboard.html" aria-current="page" class="tap-scale min-h-[48px] flex flex-col items-center justify-center gap-xs text-light-primary">
+        <span class="material-symbols-outlined text-[22px]" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Home</span>
+      </a>
+      <a href="../04-transaction-history/TransactionHistory.html" class="tap-scale min-h-[48px] flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">receipt_long</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Transaksi</span>
+      </a>
+      <div class="flex flex-col items-center justify-center">
+        <a href="../03-add-transaction/AddTransaction.html" aria-label="Tambah Transaksi" class="tap-scale anim-pulse-ring w-[52px] h-[52px] -mt-5 rounded-full bg-light-primary text-light-on-primary shadow-md flex items-center justify-center hover:opacity-95">
+          <span class="material-symbols-outlined text-[26px]" aria-hidden="true">add</span>
+        </a>
+      </div>
+      <a href="../06-financial-reports/FinancialReports.html" class="tap-scale min-h-[48px] flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">bar_chart</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Laporan</span>
+      </a>
+      <a href="../10-profile-settings/ProfileSettings.html" class="tap-scale min-h-[48px] flex flex-col items-center justify-center gap-xs text-light-on-surface-variant hover:text-light-on-surface">
+        <span class="material-symbols-outlined text-[22px]" aria-hidden="true">person</span>
+        <span data-design-text-token="label-sm" class="font-label text-label-sm">Profil</span>
+      </a>
+    </div>
+    <div class="w-[108px] h-[4px] rounded-full bg-light-outline-variant mx-auto mt-xs"></div>
+  </nav>
+
+  <script>
+    SakuStore.initCommonUI();
+
+    let hiddenBalance = false;
+    let currentBalance = 0;
+
+    function toggleBalance() {
+      hiddenBalance = !hiddenBalance;
+      const el = document.getElementById('balance-amount');
+      el.textContent = hiddenBalance ? 'Rp••••••••' : (currentBalance < 0 ? '-' : '') + SakuStore.formatRupiah(currentBalance);
+      document.getElementById('eye-icon').textContent = hiddenBalance ? 'visibility_off' : 'visibility';
+    }
+
+    function toggleNotif() {
+      const el = document.getElementById('notif-toast');
+      el.hidden = !el.hidden;
+    }
+
+    function renderHome() {
+      const profile = SakuStore.getProfile();
+      document.getElementById('greeting-name').textContent = `Halo, ${profile.name || 'Pengguna'}!`;
+
+      const txs = SakuStore.getTransactions();
+      const curMonth = SakuStore.getCurrentMonth();
+
+      let totalIncAll = 0;
+      let totalExpAll = 0;
+      let monthInc = 0;
+      let monthExp = 0;
+      const catTotals = {};
+
+      txs.forEach(t => {
+        if (t.type === 'income') {
+          totalIncAll += t.amount;
+          if (t.date && t.date.startsWith(curMonth)) monthInc += t.amount;
+        } else {
+          totalExpAll += t.amount;
+          if (t.date && t.date.startsWith(curMonth)) {
+            monthExp += t.amount;
+            catTotals[t.category] = (catTotals[t.category] || 0) + t.amount;
+          }
+        }
+      });
+
+      currentBalance = totalIncAll - totalExpAll;
+      SakuStore.animateCount(document.getElementById('balance-amount'), currentBalance, 'Rp');
+      SakuStore.animateCount(document.getElementById('home-income'), monthInc, 'Rp');
+      SakuStore.animateCount(document.getElementById('home-expense'), monthExp, 'Rp');
+
+      // Budget overview
+      const budgets = SakuStore.getBudgets(curMonth);
+      const alerts = [];
+      if (budgets.length > 0) {
+        const totalLimit = budgets.reduce((s, b) => s + b.limit, 0);
+        const pct = totalLimit > 0 ? Math.round((monthExp / totalLimit) * 100) : 0;
+        const barPct = Math.min(100, pct);
+        const rem = Math.max(0, totalLimit - monthExp);
+
+        document.getElementById('home-budget-filled').hidden = false;
+        document.getElementById('home-budget-empty').hidden = true;
+        document.getElementById('home-budget-spent').innerHTML =
+          `${SakuStore.formatRupiah(monthExp)} <span class="font-body text-body-sm text-light-on-surface-variant">/ ${SakuStore.formatRupiah(totalLimit)}</span>`;
+        document.getElementById('home-budget-pct').textContent = `${pct}%`;
+        document.getElementById('home-budget-rem').textContent = SakuStore.formatRupiah(rem);
+
+        const bar = document.getElementById('home-budget-bar');
+        bar.className = 'h-full rounded-full progress-animated ' + (pct >= 100 ? 'bg-expense-red' : pct >= 80 ? 'bg-warning-amber' : 'bg-light-primary');
+        requestAnimationFrame(() => { bar.style.width = barPct + '%'; });
+
+        budgets.forEach(b => {
+          const spent = catTotals[b.category] || 0;
+          if (b.limit > 0 && spent / b.limit >= 0.8) {
+            alerts.push(`Budget ${b.category} sudah mencapai ${Math.round((spent / b.limit) * 100)}% bulan ini.`);
+          }
+        });
+      }
+
+      if (alerts.length > 0) {
+        document.getElementById('notif-dot').hidden = false;
+        document.getElementById('notif-msg').textContent = alerts[0];
+      }
+
+      // Top categories
+      const topCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]).slice(0, 5);
+      const topEl = document.getElementById('home-top-categories');
+      const topEmpty = document.getElementById('home-top-empty');
+      if (topCats.length > 0) {
+        topEmpty.hidden = true;
+        topEl.innerHTML = topCats.map(([cat, amt]) => {
+          const meta = SakuStore.getCategoryMeta(cat);
+          return `
+            <div class="flex items-center justify-between gap-md">
+              <div class="flex items-center gap-sm min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${meta.color}"></span>
+                <span class="font-body text-body-md text-light-on-surface truncate">${SakuStore.escapeHtml(cat)}</span>
+              </div>
+              <span class="font-title text-title-sm text-light-on-surface tabular-nums">${SakuStore.formatRupiah(amt)}</span>
+            </div>`;
+        }).join('');
+      }
+
+      // Recent transactions
+      const recentEl = document.getElementById('home-recent-list');
+      const recentEmpty = document.getElementById('home-recent-empty');
+      if (txs.length > 0) {
+        recentEmpty.hidden = true;
+        recentEl.hidden = false;
+        recentEl.innerHTML = txs.slice(0, 5).map(tx => {
+          const meta = SakuStore.getCategoryMeta(tx.category);
+          const isInc = tx.type === 'income';
+          const title = tx.note ? SakuStore.escapeHtml(tx.note) : SakuStore.escapeHtml(tx.category);
+          const dateLabel = SakuStore.formatDateLabel(tx.date);
+          return `
+            <a href="../05-transaction-details/TransactionDetails.html?id=${encodeURIComponent(tx.id)}" class="p-lg flex items-center justify-between gap-md hover:bg-light-surface-container-low">
+              <div class="flex items-center gap-md min-w-0">
+                <div class="w-10 h-10 rounded ${isInc ? 'bg-light-secondary-container text-light-on-secondary-container' : 'bg-light-surface-container-low text-light-on-surface'} flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[20px]" aria-hidden="true">${meta.icon}</span>
+                </div>
+                <div class="min-w-0">
+                  <p class="font-title text-title-sm text-light-on-surface truncate">${title}</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant truncate">${SakuStore.escapeHtml(tx.category)} • ${dateLabel}</p>
+                </div>
+              </div>
+              <span class="font-title text-title-sm ${isInc ? 'text-light-secondary' : 'text-light-error'} tabular-nums shrink-0">${isInc ? '+' : '-'}${SakuStore.formatRupiah(tx.amount)}</span>
+            </a>`;
+        }).join('');
+      }
+    }
+
+    renderHome();
+  </script>
+
+
+</body></html>

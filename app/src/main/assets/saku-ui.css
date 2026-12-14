@@ -1,0 +1,336 @@
+/* SAKU Shared Animations & Dark Mode Styles */
+@keyframes sakuFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sakuFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes sakuPopIn {
+  0% {
+    opacity: 0;
+    transform: scale(0.9);
+  }
+  70% {
+    transform: scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sakuSheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sakuSlideInRight {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes sakuFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@keyframes sakuPulseRing {
+  0% {
+    box-shadow: 0 0 0 0 rgba(22, 101, 52, 0.35);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(22, 101, 52, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(22, 101, 52, 0);
+  }
+}
+
+@keyframes sakuPulseRingDark {
+  0% {
+    box-shadow: 0 0 0 0 rgba(107, 174, 141, 0.35);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(107, 174, 141, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(107, 174, 141, 0);
+  }
+}
+
+html.dark .anim-pulse-ring {
+  animation-name: sakuPulseRingDark;
+}
+
+.anim-enter {
+  animation: sakuFadeSlideUp 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.anim-delay-1 { animation-delay: 45ms; }
+.anim-delay-2 { animation-delay: 90ms; }
+.anim-delay-3 { animation-delay: 135ms; }
+.anim-delay-4 { animation-delay: 180ms; }
+.anim-delay-5 { animation-delay: 225ms; }
+
+.anim-pop {
+  animation: sakuPopIn 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.anim-sheet {
+  animation: sakuSheetUp 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.anim-backdrop {
+  animation: sakuFadeIn 200ms ease-out both;
+}
+
+.anim-slide-right {
+  animation: sakuSlideInRight 280ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+.anim-float {
+  animation: sakuFloat 3.6s ease-in-out infinite;
+}
+
+.anim-pulse-ring {
+  animation: sakuPulseRing 2.4s infinite;
+}
+
+.tap-scale {
+  transition: transform 120ms ease-out, opacity 120ms ease-out, background-color 150ms ease-out;
+}
+.tap-scale:active {
+  transform: scale(0.96);
+}
+
+.progress-animated {
+  transition: width 650ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Clear the front camera punch-hole (TECNO LJ6 cutout = 38dp) */
+body {
+  padding-top: 38px;
+}
+
+/* Bigger bottom nav: 64px tap targets, 26px icons, 12px labels */
+nav[aria-label="Navigasi utama"] {
+  padding-top: 8px;
+  padding-bottom: 20px;
+}
+
+nav[aria-label="Navigasi utama"] a:not([aria-label]) {
+  min-height: 64px;
+  gap: 6px;
+}
+
+nav[aria-label="Navigasi utama"] .material-symbols-outlined {
+  font-size: 26px;
+}
+
+nav[aria-label="Navigasi utama"] span[data-design-text-token="label-sm"] {
+  font-size: 12px;
+  line-height: 16px;
+}
+
+nav[aria-label="Navigasi utama"] a[aria-label="Tambah Transaksi"] {
+  width: 64px;
+  height: 64px;
+  margin-top: -22px;
+}
+
+nav[aria-label="Navigasi utama"] a[aria-label="Tambah Transaksi"] .material-symbols-outlined {
+  font-size: 30px;
+}
+
+/* Nav is taller now, so content needs more clearance (was Tailwind pb-[108px]) */
+main.pb-\[108px\] {
+  padding-bottom: 128px;
+}
+
+/* Dark mode: light-* color tokens remapped to the SAKU dark palette */
+html.dark body,
+html.dark .bg-light-background {
+  background-color: #0E1110 !important;
+  color: #ECEFEE !important;
+}
+
+html.dark .bg-light-surface {
+  background-color: #161B19 !important;
+}
+
+html.dark .bg-light-surface-container,
+html.dark .hover\:bg-light-surface-container:hover {
+  background-color: #252E2A !important;
+}
+
+html.dark .bg-light-surface-container-low,
+html.dark .hover\:bg-light-surface-container-low:hover {
+  background-color: #1D2421 !important;
+}
+
+html.dark .bg-light-surface-container-high {
+  background-color: #303B36 !important;
+}
+
+html.dark .text-light-on-background,
+html.dark .text-light-on-surface {
+  color: #ECEFEE !important;
+}
+
+html.dark .text-light-on-surface-variant,
+html.dark .placeholder\:text-light-on-surface-variant::placeholder {
+  color: #95A19C !important;
+}
+
+html.dark .border-light-outline-variant {
+  border-color: #27302C !important;
+}
+
+html.dark .divide-light-outline-variant > :not([hidden]) ~ :not([hidden]) {
+  border-color: #27302C !important;
+}
+
+html.dark .bg-light-outline-variant {
+  background-color: #27302C !important;
+}
+
+html.dark .text-light-surface {
+  color: #161B19 !important;
+}
+
+html.dark .bg-light-on-surface {
+  background-color: #ECEFEE !important;
+}
+
+html.dark .bg-light-on-surface\/40 {
+  background-color: rgba(236, 239, 238, 0.4) !important;
+}
+
+html.dark .text-light-primary,
+html.dark .text-light-secondary {
+  color: #6BAE8D !important;
+}
+
+html.dark .bg-light-primary {
+  background-color: #6BAE8D !important;
+}
+
+/* Primary buttons, FABs and the balance card use primary-container in the dark design */
+html.dark .bg-light-primary.text-light-on-primary {
+  background-color: #1B3B2D !important;
+  color: #E3EFE9 !important;
+}
+
+html.dark .bg-light-primary.text-light-on-primary .text-light-on-primary {
+  color: #E3EFE9 !important;
+}
+
+html.dark .bg-light-primary-container {
+  background-color: #1B3B2D !important;
+}
+
+html.dark .text-light-on-primary {
+  color: #0B1A13 !important;
+}
+
+html.dark .text-light-on-primary-container {
+  color: #E3EFE9 !important;
+}
+
+html.dark .bg-light-on-primary\/15 {
+  background-color: rgba(227, 239, 233, 0.15) !important;
+}
+
+html.dark .bg-light-on-primary\/25 {
+  background-color: rgba(227, 239, 233, 0.25) !important;
+}
+
+html.dark .border-light-on-primary\/20 {
+  border-color: rgba(227, 239, 233, 0.2) !important;
+}
+
+html.dark .bg-light-secondary-container {
+  background-color: #183126 !important;
+}
+
+html.dark .text-light-on-secondary-container {
+  color: #CFE5DA !important;
+}
+
+html.dark .bg-light-error {
+  background-color: #E58A8A !important;
+}
+
+html.dark .bg-light-error-container {
+  background-color: #5C2323 !important;
+}
+
+html.dark .text-light-on-error {
+  color: #4A1515 !important;
+}
+
+html.dark .text-light-on-error-container {
+  color: #FCE4E4 !important;
+}
+
+html.dark .text-light-error {
+  color: #E58A8A !important;
+}
+
+html.dark .text-light-warning {
+  color: #E6B366 !important;
+}
+
+html.dark .border-light-primary {
+  border-color: #6BAE8D !important;
+}
+
+html.dark .ring-light-primary {
+  --tw-ring-color: #6BAE8D !important;
+}
+
+#amount-display {
+  background: transparent;
+  border: 0;
+  padding: 0;
+  width: 100%;
+  min-width: 0;
+  outline: none;
+}
+
+#amount-display:focus {
+  box-shadow: none;
+}
+
+html.dark input:not(#amount-display),
+html.dark select {
+  background-color: #1D2421 !important;
+  color: #ECEFEE !important;
+  border-color: #27302C !important;
+}
