@@ -6,6 +6,10 @@
   <link rel="stylesheet" href="../saku-fonts.css">
   <link rel="stylesheet" href="../saku-ui.css">
   <script src="../saku-store.js"></script>
+  <script src="../js/core/analytics-engine.js"></script>
+  <script src="../js/core/forecast-engine.js"></script>
+  <script src="../js/services/insights-service.js"></script>
+  <script src="../js/ui/insights-ui.js"></script>
   <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
 </head>
 <body class="bg-light-background text-light-on-background font-body min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen">
@@ -88,6 +92,18 @@
         <span class="material-symbols-outlined text-[32px] text-light-on-surface-variant" aria-hidden="true">donut_large</span>
         <p class="font-body text-body-md text-light-on-surface-variant">Belum ada pengeluaran pada periode ini.</p>
       </div>
+    </section>
+
+    <!-- Financial Insights (Phase 2) -->
+    <section class="bg-light-surface border border-light-outline-variant rounded-xl p-lg flex flex-col gap-md anim-enter anim-delay-5" aria-labelledby="insights-title">
+      <div class="flex items-center justify-between gap-sm">
+        <div>
+          <h2 id="insights-title" data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Financial Insights</h2>
+          <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Analisis dari transaksi yang tercatat</p>
+        </div>
+        <span class="material-symbols-outlined text-[22px] text-light-on-surface-variant" aria-hidden="true">trending_up</span>
+      </div>
+      <div id="insights-root" class="flex flex-col gap-sm"></div>
     </section>
 
   </main>
@@ -292,6 +308,7 @@
     }
 
     renderReports();
+    if (window.SakuInsightsUI) SakuInsightsUI.mount(document.getElementById('insights-root'));
   </script>
 
 

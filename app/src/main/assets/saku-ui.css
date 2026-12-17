@@ -334,3 +334,62 @@ html.dark select {
   color: #ECEFEE !important;
   border-color: #27302C !important;
 }
+
+/* Financial Insights (Phase 2) */
+.ins-chips {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.ins-chip {
+  min-height: 36px;
+  border-radius: 8px;
+  padding: 0 4px;
+  font-family: Inter, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.1;
+}
+.ins-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.ins-stack {
+  display: flex;
+  height: 10px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #E2E8F0;
+}
+html.dark .ins-stack { background: #27302C; }
+.ins-stack > span { height: 100%; min-width: 2px; }
+.ins-bar-track {
+  height: 6px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #E2E8F0;
+}
+html.dark .ins-bar-track { background: #27302C; }
+.ins-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 320ms ease-out;
+}
+.ins-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-family: Inter, sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.ins-divider {
+  border-top: 1px solid #E2E8F0;
+  padding-top: 10px;
+}
+html.dark .ins-divider { border-color: #27302C; }
