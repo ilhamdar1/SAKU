@@ -1,0 +1,373 @@
+/* SAKU — backup, restore, CSV, dan backup otomatis.
+   Data layer saja; tampilan (sheet/dialog) ada di halaman Profil. */
+(function (global) {
+  'use strict';
+
+  const VERSION = 1;
+  const AUTO_AT = 'saku_autobackup_at';
+  const AUTO_COUNT = 'saku_autobackup_count';
+
+  function pad(n) {
+    return String(n).padStart(2, '0');
+  }
+
+  function stamp() {
+    const d = new Date();
+    return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+  }
+
+  function native() {
+    return global.SakuNative || null;
+  }
+
+  function fail(msg) {
+    throw new Error(msg);
+  }
+
+  function isNum(v) {
+    return typeof v === 'number' && isFinite(v);
+  }
+
+  function isDate(v) {
+    return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  }
+
+  function isMonth(v) {
+    return typeof v === 'string' && /^\d{4}-\d{2}$/.test(v);
+  }
+
+  function str(v) {
+    return typeof v === 'string' ? v : '';
+  }
+
+  function list(v, name) {
+    if (v === undefined || v === null) return [];
+    if (!Array.isArray(v)) fail(`Bagian "${name}" rusak (bukan daftar).`);
+    return v;
+  }
+
+  // ---- kumpulkan data ----
+  function collect() {
+    const S = global.SakuStore;
+    return {
+      transactions: S.getTransactions(),
+      budgets: S.getBudgets(),
+      goals: S.getGoals(),
+      profile: S.getProfile(),
+      onboarded: localStorage.getItem('saku_onboarded') === '1'
+    };
+  }
+
+  function build() {
+    return {
+      app: 'SAKU',
+      backupVersion: VERSION,
+      createdAt: new Date().toISOString(),
+      data: collect()
+    };
+  }
+
+  // ---- validasi per record ----
+  function normalize(d) {
+    const transactions = list(d.transactions, 'transactions').map(function (t, i) {
+      const no = i + 1;
+      if (!t || typeof t !== 'object') fail(`Transaksi #${no} rusak.`);
+      if (typeof t.id !== 'string' || !t.id) fail(`Transaksi #${no} tidak punya ID.`);
+      if (t.type !== 'income' && t.type !== 'expense') fail(`Transaksi #${no} jenisnya tidak dikenal.`);
+      if (!isNum(t.amount) || t.amount < 0) fail(`Transaksi #${no} nominalnya tidak valid.`);
+      if (!isDate(t.date)) fail(`Transaksi #${no} tanggalnya tidak valid.`);
+      return {
+        id: t.id,
+        type: t.type,
+        amount: Math.round(t.amount),
+        category: str(t.category) || 'Lainnya',
+        date: t.date,
+        time: str(t.time) || '00:00',
+        note: str(t.note),
+        receiptDataUrl: str(t.receiptDataUrl)
+      };
+    });
+
+    const budgets = list(d.budgets, 'budgets').map(function (b, i) {
+      const no = i + 1;
+      if (!b || typeof b !== 'object') fail(`Anggaran #${no} rusak.`);
+      if (!str(b.category)) fail(`Anggaran #${no} tanpa kategori.`);
+      if (!isNum(b.limit) || b.limit < 0) fail(`Anggaran #${no} limitnya tidak valid.`);
+      if (!isMonth(b.month)) fail(`Anggaran #${no} bulannya tidak valid.`);
+      return {
+        id: str(b.id) || 'bdg_restore_' + no,
+        category: b.category,
+        limit: Math.round(b.limit),
+        month: b.month
+      };
+    });
+
+    const goals = list(d.goals, 'goals').map(function (g, i) {
+      const no = i + 1;
+      if (!g || typeof g !== 'object') fail(`Target #${no} rusak.`);
+      if (!str(g.name)) fail(`Target #${no} tanpa nama.`);
+      if (!isNum(g.targetAmount) || g.targetAmount < 1) fail(`Target #${no} nominalnya tidak valid.`);
+      return {
+        id: str(g.id) || 'goal_restore_' + no,
+        name: g.name,
+        targetAmount: Math.round(g.targetAmount),
+        savedAmount: isNum(g.savedAmount) ? Math.max(0, Math.round(g.savedAmount)) : 0,
+        targetDate: str(g.targetDate),
+        icon: str(g.icon) || 'savings'
+      };
+    });
+
+    const p = d.profile && typeof d.profile === 'object' ? d.profile : {};
+    const profile = {
+      name: str(p.name) || 'Pengguna',
+      subtitle: str(p.subtitle) || 'Catatan Keuangan Pribadi',
+      dailyReminder: p.dailyReminder !== false,
+      theme: p.theme === 'dark' ? 'dark' : 'light'
+    };
+
+    return {
+      transactions: transactions,
+      budgets: budgets,
+      goals: goals,
+      profile: profile,
+      onboarded: d.onboarded !== false
+    };
+  }
+
+  // ---- migrasi antar versi ----
+  // Menambah struktur baru: isi MIGRATIONS[versiLama] = data => dataVersiBerikutnya.
+  const MIGRATIONS = {};
+
+  function migrate(obj) {
+    let v = obj.backupVersion;
+    if (typeof v !== 'number' || v < 1) v = 1; // file lama tanpa versi = struktur v1
+    if (v > VERSION) fail(`Backup versi ${v} dibuat aplikasi yang lebih baru. Perbarui SAKU dulu.`);
+    let data = obj.data;
+    while (v < VERSION) {
+      const step = MIGRATIONS[v];
+      if (!step) fail(`Backup versi ${v} tidak bisa dipulihkan aplikasi ini.`);
+      data = step(data);
+      v++;
+    }
+    return data;
+  }
+
+  function peek(text) {
+    let obj;
+    try {
+      obj = JSON.parse(text);
+    } catch (e) {
+      fail('File tidak bisa dibaca sebagai JSON.');
+    }
+    if (!obj || obj.app !== 'SAKU') fail('File ini bukan backup SAKU.');
+    return obj;
+  }
+
+  function parse(text) {
+    const obj = peek(text);
+    if (obj.encrypted) fail('File ini terenkripsi.');
+    if (!obj.data || typeof obj.data !== 'object') fail('Isi backup kosong.');
+    return { createdAt: str(obj.createdAt), data: normalize(migrate(obj)) };
+  }
+
+  // ---- tulis data secara atomik ----
+  function apply(data) {
+    const writes = {
+      saku_transactions: JSON.stringify(data.transactions),
+      saku_budgets: JSON.stringify(data.budgets),
+      saku_goals: JSON.stringify(data.goals),
+      saku_profile: JSON.stringify(data.profile),
+      saku_onboarded: data.onboarded ? '1' : '0'
+    };
+    const keys = Object.keys(writes);
+    const before = {};
+    try {
+      keys.forEach(function (k) {
+        before[k] = localStorage.getItem(k);
+      });
+      keys.forEach(function (k) {
+        localStorage.setItem(k, writes[k]);
+      });
+      // Baca ulang: kalau ada yang tidak tersimpan, kembalikan semuanya.
+      keys.forEach(function (k) {
+        if (localStorage.getItem(k) !== writes[k]) throw new Error('penyimpanan penuh');
+      });
+    } catch (e) {
+      keys.forEach(function (k) {
+        try {
+          if (before[k] === null || before[k] === undefined) localStorage.removeItem(k);
+          else localStorage.setItem(k, before[k]);
+        } catch (ignored) {
+          // Rollback best effort; nothing else can be done if storage is full.
+        }
+      });
+      fail('Gagal menyimpan data (' + e.message + '). Data lama tidak diubah.');
+    }
+  }
+
+  // ---- CSV ----
+  function csv() {
+    const rows = [['Tanggal', 'Waktu', 'Jenis', 'Kategori', 'Nominal', 'Catatan']];
+    global.SakuStore.getTransactions().forEach(function (t) {
+      rows.push([
+        t.date,
+        t.time,
+        t.type === 'income' ? 'Pemasukan' : 'Pengeluaran',
+        t.category,
+        String(t.amount),
+        t.note || ''
+      ]);
+    });
+    function cell(v) {
+      const s = String(v);
+      return /[",\r\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+    }
+    // BOM supaya Excel membaca UTF-8 dengan benar.
+    return '\uFEFF' + rows.map(function (r) {
+      return r.map(cell).join(',');
+    }).join('\r\n') + '\r\n';
+  }
+
+  // ---- enkripsi opsional (AES-GCM + PBKDF2) ----
+  function cryptoOk() {
+    return !!(global.crypto && global.crypto.subtle && global.crypto.getRandomValues);
+  }
+
+  function b64(buf) {
+    const bytes = new Uint8Array(buf);
+    let s = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(s);
+  }
+
+  function unb64(text) {
+    const bin = atob(text);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function deriveKey(pass, salt, iterations) {
+    const raw = new TextEncoder().encode(pass);
+    return crypto.subtle.importKey('raw', raw, 'PBKDF2', false, ['deriveKey']).then(function (base) {
+      return crypto.subtle.deriveKey(
+        { name: 'PBKDF2', salt: salt, iterations: iterations, hash: 'SHA-256' },
+        base,
+        { name: 'AES-GCM', length: 256 },
+        false,
+        ['encrypt', 'decrypt']
+      );
+    });
+  }
+
+  function encrypt(json, pass) {
+    if (!cryptoOk()) return Promise.reject(new Error('Enkripsi tidak didukung di perangkat ini.'));
+    const iterations = 100000;
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    return deriveKey(pass, salt, iterations).then(function (key) {
+      return crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(json));
+    }).then(function (ct) {
+      return {
+        app: 'SAKU',
+        backupVersion: VERSION,
+        createdAt: new Date().toISOString(),
+        encrypted: true,
+        kdf: 'PBKDF2-SHA256',
+        iterations: iterations,
+        salt: b64(salt),
+        iv: b64(iv),
+        data: b64(ct)
+      };
+    });
+  }
+
+  function decrypt(text, pass) {
+    const obj = peek(text);
+    if (!obj.encrypted) return Promise.resolve(text);
+    if (!cryptoOk()) return Promise.reject(new Error('Enkripsi tidak didukung di perangkat ini.'));
+    const salt = unb64(str(obj.salt));
+    const iv = unb64(str(obj.iv));
+    const iterations = isNum(obj.iterations) && obj.iterations > 0 ? obj.iterations : 100000;
+    return deriveKey(pass, salt, iterations).then(function (key) {
+      return crypto.subtle.decrypt({ name: 'AES-GCM', iv: iv }, key, unb64(str(obj.data)));
+    }).then(function (pt) {
+      return new TextDecoder().decode(pt);
+    });
+  }
+
+  // ---- jembatan ke Android ----
+  function saveFile(name, mime, text) {
+    if (!native()) fail('Simpan file hanya bisa dari aplikasi Android.');
+    native().save(name, mime, text);
+  }
+
+  function pickFile() {
+    if (!native()) fail('Pulihkan data hanya bisa dari aplikasi Android.');
+    native().pick();
+  }
+
+  // ---- backup otomatis harian ke penyimpanan privat aplikasi ----
+  function snapshotNow() {
+    if (!native()) return false;
+    try {
+      native().writeAuto(JSON.stringify(build()));
+      localStorage.setItem(AUTO_AT, String(Date.now()));
+      localStorage.setItem(AUTO_COUNT, String(global.SakuStore.getTransactions().length));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function auto() {
+    if (!native()) return false;
+    try {
+      const last = parseInt(localStorage.getItem(AUTO_AT), 10) || 0;
+      const count = global.SakuStore.getTransactions().length;
+      const lastCount = parseInt(localStorage.getItem(AUTO_COUNT), 10);
+      if (Date.now() - last < 86400000 && count === lastCount) return false;
+      return snapshotNow();
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function autoText() {
+    return native() ? native().readAuto() : null;
+  }
+
+  function hasAuto() {
+    return native() ? native().hasAuto() : false;
+  }
+
+  global.SakuBackup = {
+    VERSION: VERSION,
+    AUTO_AT: AUTO_AT,
+    build: build,
+    parse: parse,
+    peek: peek,
+    apply: apply,
+    csv: csv,
+    encrypt: encrypt,
+    decrypt: decrypt,
+    cryptoOk: cryptoOk,
+    saveFile: saveFile,
+    pickFile: pickFile,
+    auto: auto,
+    snapshotNow: snapshotNow,
+    autoText: autoText,
+    hasAuto: hasAuto,
+    available: function () {
+      return !!native();
+    },
+    filename: function (ext) {
+      return 'saku-backup-' + stamp() + '.' + ext;
+    },
+    csvFilename: function () {
+      return 'saku-transaksi-' + stamp() + '.csv';
+    }
+  };
+})(window);

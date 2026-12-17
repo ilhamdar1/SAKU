@@ -6,6 +6,7 @@
   <link rel="stylesheet" href="../saku-fonts.css">
   <link rel="stylesheet" href="../saku-ui.css">
   <script src="../saku-store.js"></script>
+  <script src="../saku-backup.js"></script>
   <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
 </head>
 <body class="bg-light-background text-light-on-background font-body min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen">
@@ -70,6 +71,30 @@
     <section class="flex flex-col gap-sm anim-enter anim-delay-3">
       <h2 data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">DATA &amp; APLIKASI</h2>
       <div class="bg-light-surface border border-light-outline-variant rounded-xl divide-y divide-light-outline-variant">
+        <button type="button" onclick="openBackupSheet()" class="w-full p-lg flex items-center justify-between gap-md hover:bg-light-surface-container-low text-left">
+          <div class="flex items-center gap-md">
+            <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">backup</span>
+            <div class="flex flex-col">
+              <span class="font-body text-body-md text-light-on-surface">Backup Data</span>
+              <span id="backup-hint" class="font-label text-label-sm text-light-on-surface-variant">Simpan ke file JSON</span>
+            </div>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </button>
+        <button type="button" onclick="startRestore()" class="w-full p-lg flex items-center justify-between gap-md hover:bg-light-surface-container-low text-left">
+          <div class="flex items-center gap-md">
+            <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">settings_backup_restore</span>
+            <span class="font-body text-body-md text-light-on-surface">Pulihkan dari Backup</span>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </button>
+        <button type="button" onclick="exportCsv()" class="w-full p-lg flex items-center justify-between gap-md hover:bg-light-surface-container-low text-left">
+          <div class="flex items-center gap-md">
+            <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">table_view</span>
+            <span class="font-body text-body-md text-light-on-surface">Export Transaksi (CSV)</span>
+          </div>
+          <span class="material-symbols-outlined text-[18px] text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+        </button>
         <button type="button" onclick="replayOnboarding()" class="w-full p-lg flex items-center justify-between gap-md hover:bg-light-surface-container-low text-left">
           <div class="flex items-center gap-md">
             <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">slideshow</span>
@@ -120,6 +145,64 @@
       <div class="grid grid-cols-2 gap-sm">
         <button type="button" onclick="closeResetDialog()" class="tap-scale min-h-[48px] rounded bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-lg">Batal</button>
         <button type="button" onclick="confirmReset()" class="tap-scale min-h-[48px] rounded bg-light-error text-light-on-error font-label text-label-lg">Ya, Hapus</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Backup Sheet -->
+  <div id="backup-sheet" hidden class="anim-backdrop fixed inset-0 z-50 bg-light-on-surface/40 flex items-end justify-center">
+    <div class="anim-sheet w-full max-w-md bg-light-surface rounded-t-2xl p-xl flex flex-col gap-md">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-title-lg text-light-on-surface">Backup Data</h2>
+        <button type="button" onclick="closeBackupSheet()" aria-label="Tutup" class="tap-scale w-10 h-10 rounded-full hover:bg-light-surface-container-low inline-flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <p class="font-body text-body-sm text-light-on-surface-variant">Semua transaksi, anggaran, target tabungan, dan profil disimpan ke satu file. Simpan file itu di tempat aman.</p>
+      <label class="flex flex-col gap-xs">
+        <span class="font-label text-label-md text-light-on-surface">Kata sandi (opsional)</span>
+        <input id="backup-pass" type="password" placeholder="Kosongkan jika tidak perlu" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
+        <span class="font-label text-label-sm text-light-on-surface-variant">Dengan kata sandi, file tidak bisa dibuka tanpa kata sandi tersebut.</span>
+      </label>
+      <button type="button" onclick="doBackup()" class="tap-scale w-full min-h-[48px] rounded bg-light-primary text-light-on-primary font-label text-label-lg">Simpan File Backup</button>
+      <div class="border-t border-light-outline-variant pt-md flex items-center justify-between gap-md">
+        <div class="flex flex-col">
+          <span class="font-body text-body-sm text-light-on-surface">Backup otomatis</span>
+          <span id="auto-status" class="font-label text-label-sm text-light-on-surface-variant">Belum ada</span>
+        </div>
+        <button id="auto-restore-btn" type="button" onclick="restoreAuto()" hidden class="tap-scale px-md py-xs rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">Pulihkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Restore Sheet: kata sandi / ringkasan / galat -->
+  <div id="restore-sheet" hidden class="anim-backdrop fixed inset-0 z-50 bg-light-on-surface/40 flex items-end justify-center">
+    <div class="anim-sheet w-full max-w-md bg-light-surface rounded-t-2xl p-xl flex flex-col gap-md">
+      <div class="flex items-center justify-between">
+        <h2 id="restore-title" class="font-headline text-title-lg text-light-on-surface">Pulihkan Data</h2>
+        <button type="button" onclick="closeRestore()" aria-label="Tutup" class="tap-scale w-10 h-10 rounded-full hover:bg-light-surface-container-low inline-flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+
+      <div id="restore-password" hidden class="flex flex-col gap-md">
+        <p class="font-body text-body-sm text-light-on-surface-variant">File ini terkunci. Masukkan kata sandi yang dipakai saat membuat backup.</p>
+        <input id="restore-pass" type="password" placeholder="Kata sandi" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
+        <button type="button" onclick="submitRestorePass()" class="tap-scale w-full min-h-[48px] rounded bg-light-primary text-light-on-primary font-label text-label-lg">Buka File</button>
+      </div>
+
+      <div id="restore-summary" hidden class="flex flex-col gap-md">
+        <div id="restore-counts" class="flex flex-col gap-xs"></div>
+        <p id="restore-warning" class="font-body text-body-sm text-light-error">Data yang ada sekarang akan diganti seluruhnya.</p>
+        <div class="grid grid-cols-2 gap-sm">
+          <button type="button" onclick="closeRestore()" class="tap-scale min-h-[48px] rounded bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-lg">Batal</button>
+          <button type="button" onclick="confirmRestore()" class="tap-scale min-h-[48px] rounded bg-light-primary text-light-on-primary font-label text-label-lg">Pulihkan</button>
+        </div>
+      </div>
+
+      <div id="restore-error" hidden class="flex flex-col gap-md">
+        <p id="restore-error-msg" class="font-body text-body-sm text-light-error"></p>
+        <button type="button" onclick="closeRestore()" class="tap-scale w-full min-h-[48px] rounded bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-lg">Tutup</button>
       </div>
     </div>
   </div>
@@ -211,6 +294,7 @@
     function openResetDialog() { document.getElementById('reset-dialog').hidden = false; }
     function closeResetDialog() { document.getElementById('reset-dialog').hidden = true; }
     function confirmReset() {
+      SakuBackup.snapshotNow(); // masih bisa dipulihkan dari backup otomatis
       SakuStore.resetAllData();
       SakuStore.applyTheme();
       closeResetDialog();
@@ -225,7 +309,164 @@
       setTimeout(() => { t.hidden = true; }, 2200);
     }
 
+    // ---------- Backup & Restore ----------
+    let pendingRestore = null;
+    let saveKind = 'Backup';
+
+    function openBackupSheet() {
+      document.getElementById('backup-pass').value = '';
+      const at = parseInt(localStorage.getItem(SakuBackup.AUTO_AT), 10) || 0;
+      document.getElementById('auto-status').textContent = at
+        ? new Date(at).toLocaleString('id-ID', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+        : 'Belum ada';
+      document.getElementById('auto-restore-btn').hidden = !SakuBackup.hasAuto();
+      document.getElementById('backup-sheet').hidden = false;
+    }
+
+    function closeBackupSheet() {
+      document.getElementById('backup-sheet').hidden = true;
+    }
+
+    function doBackup() {
+      if (!SakuBackup.available()) return showToast('Backup hanya bisa dari aplikasi');
+      saveKind = 'Backup';
+      const pass = document.getElementById('backup-pass').value;
+      const json = JSON.stringify(SakuBackup.build());
+      if (!pass) {
+        SakuBackup.saveFile(SakuBackup.filename('json'), 'application/json', json);
+        return;
+      }
+      SakuBackup.encrypt(json, pass).then(function (enc) {
+        SakuBackup.saveFile(SakuBackup.filename('saku'), 'application/octet-stream', JSON.stringify(enc));
+      }).catch(function (e) {
+        showToast('Gagal mengenkripsi: ' + e.message);
+      });
+    }
+
+    function exportCsv() {
+      if (!SakuBackup.available()) return showToast('Export hanya bisa dari aplikasi');
+      if (!SakuStore.getTransactions().length) return showToast('Belum ada transaksi');
+      saveKind = 'CSV';
+      SakuBackup.saveFile(SakuBackup.csvFilename(), 'text/csv', SakuBackup.csv());
+    }
+
+    // Dipanggil dari MainActivity setelah file selesai ditulis / dibatalkan.
+    SakuBackup.onSaveResult = function (ok) {
+      if (!ok) return showToast(saveKind + ' dibatalkan');
+      if (saveKind === 'Backup') closeBackupSheet();
+      showToast(saveKind + ' tersimpan');
+    };
+
+    function startRestore() {
+      if (!SakuBackup.available()) return showToast('Pulihkan hanya bisa dari aplikasi');
+      SakuBackup.pickFile();
+    }
+
+    SakuBackup.onPickedCancel = function () {
+      showToast('Dibatalkan');
+    };
+
+    SakuBackup.onPicked = function () {
+      const text = SakuNative.takePicked();
+      if (!text) return showToast('File tidak bisa dibaca');
+      pendingRestore = { text: text, data: null };
+      let head;
+      try {
+        head = SakuBackup.peek(text);
+      } catch (e) {
+        return showRestoreError(e.message);
+      }
+      if (head.encrypted) return showRestoreStage('password');
+      try {
+        showSummary(SakuBackup.parse(text));
+      } catch (e) {
+        showRestoreError(e.message);
+      }
+    };
+
+    function showRestoreStage(stage) {
+      document.getElementById('restore-sheet').hidden = false;
+      document.getElementById('restore-password').hidden = stage !== 'password';
+      document.getElementById('restore-summary').hidden = stage !== 'summary';
+      document.getElementById('restore-error').hidden = stage !== 'error';
+      document.getElementById('restore-title').textContent = stage === 'error' ? 'Backup Tidak Valid' : 'Pulihkan Data';
+      if (stage === 'password') {
+        document.getElementById('restore-pass').value = '';
+        setTimeout(function () { document.getElementById('restore-pass').focus(); }, 150);
+      }
+    }
+
+    function showRestoreError(msg) {
+      document.getElementById('restore-error-msg').textContent = msg;
+      showRestoreStage('error');
+    }
+
+    function submitRestorePass() {
+      const pass = document.getElementById('restore-pass').value;
+      if (!pass || !pendingRestore) return;
+      SakuBackup.decrypt(pendingRestore.text, pass).then(function (plain) {
+        showSummary(SakuBackup.parse(plain));
+      }).catch(function () {
+        showRestoreError('Kata sandi salah atau file rusak.');
+      });
+    }
+
+    function showSummary(r) {
+      if (!pendingRestore) return;
+      pendingRestore.data = r.data;
+      const d = r.data;
+      const rows = [
+        ['Transaksi', d.transactions.length],
+        ['Anggaran', d.budgets.length],
+        ['Target tabungan', d.goals.length]
+      ];
+      document.getElementById('restore-counts').innerHTML = rows.map(function (x) {
+        return '<div class="flex items-center justify-between gap-md py-xs">' +
+          '<span class="font-body text-body-md text-light-on-surface">' + x[0] + '</span>' +
+          '<span class="font-label text-label-md text-light-on-surface-variant">' + x[1] + '</span></div>';
+      }).join('');
+      const when = r.createdAt && !isNaN(new Date(r.createdAt))
+        ? new Date(r.createdAt).toLocaleString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+        : 'waktu tidak diketahui';
+      document.getElementById('restore-warning').textContent =
+        'Dibuat ' + when + ' · profil "' + d.profile.name + '". Data yang ada sekarang akan diganti seluruhnya.';
+      showRestoreStage('summary');
+    }
+
+    function confirmRestore() {
+      if (!pendingRestore || !pendingRestore.data) return;
+      try {
+        SakuBackup.snapshotNow(); // simpan kondisi sekarang sebelum ditimpa
+        SakuBackup.apply(pendingRestore.data);
+      } catch (e) {
+        return showRestoreError(e.message);
+      }
+      pendingRestore = null;
+      closeRestore();
+      SakuStore.applyTheme();
+      renderProfile();
+      showToast('Data berhasil dipulihkan');
+    }
+
+    function restoreAuto() {
+      const text = SakuBackup.autoText();
+      if (!text) return showToast('Belum ada backup otomatis');
+      pendingRestore = { text: text, data: null };
+      try {
+        showSummary(SakuBackup.parse(text));
+      } catch (e) {
+        showRestoreError(e.message);
+      }
+    }
+
+    function closeRestore() {
+      document.getElementById('restore-sheet').hidden = true;
+      document.getElementById('restore-pass').value = '';
+      pendingRestore = null;
+    }
+
     renderProfile();
+    SakuBackup.auto();
   </script>
 
 

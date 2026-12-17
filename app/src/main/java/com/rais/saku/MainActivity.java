@@ -5,16 +5,27 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+
 public class MainActivity extends Activity {
 
     private static final int FILE_CHOOSER_REQ = 1001;
+    private static final int SAVE_REQ = 1002;
+    private static final int OPEN_REQ = 1003;
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
+    private String picked;
 
     @Override
     protected void onCreate(Bundle state) {
@@ -24,6 +35,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
+        web.addJavascriptInterface(new Bridge(), "SakuNative");
         web.setWebChromeClient(new WebChromeClient() {
             @Override
             public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
@@ -53,6 +65,88 @@ public class MainActivity extends Activity {
         web.loadUrl("file:///android_asset/01-onboarding/Onboarding.html");
     }
 
+    /** Backup/restore bridge: the WebView cannot pick a save location on its own. */
+    private class Bridge {
+        @JavascriptInterface
+        public void save(final String name, final String mime, final String content) {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    startSave(name, mime, content);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void pick() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("*/*");
+                    startActivityForResult(i, OPEN_REQ);
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public String takePicked() {
+            String text = picked;
+            picked = null;
+            return text;
+        }
+
+        @JavascriptInterface
+        public void writeAuto(final String json) {
+            try {
+                FileOutputStream out = new FileOutputStream(autoFile());
+                out.write(json.getBytes("UTF-8"));
+                out.close();
+            } catch (Exception ignored) {
+                // An auto backup that fails must never break normal app usage.
+            }
+        }
+
+        @JavascriptInterface
+        public String readAuto() {
+            try {
+                if (!autoFile().exists()) return null;
+                return new String(readAll(new FileInputStream(autoFile())), "UTF-8");
+            } catch (Exception e) {
+                return null;
+            }
+        }
+
+        @JavascriptInterface
+        public boolean hasAuto() {
+            return autoFile().exists();
+        }
+    }
+
+    private File autoFile() {
+        return new File(getFilesDir(), "saku-autobackup.json");
+    }
+
+    private void startSave(String name, String mime, String content) {
+        File tmp = new File(getCacheDir(), "saku-export.tmp");
+        try {
+            FileOutputStream out = new FileOutputStream(tmp);
+            out.write(content.getBytes("UTF-8"));
+            out.close();
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType(mime);
+            i.putExtra(Intent.EXTRA_TITLE, name);
+            startActivityForResult(i, SAVE_REQ);
+        } catch (Exception e) {
+            tmp.delete();
+            callJs("window.SakuBackup&&SakuBackup.onSaveResult(false)");
+        }
+    }
+
+    private void callJs(String js) {
+        web.evaluateJavascript(js, null);
+    }
+
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (requestCode == FILE_CHOOSER_REQ && fileCallback != null) {
@@ -61,7 +155,54 @@ public class MainActivity extends Activity {
             fileCallback = null;
             return;
         }
+        if (requestCode == SAVE_REQ) {
+            File tmp = new File(getCacheDir(), "saku-export.tmp");
+            boolean ok = false;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                OutputStream out = null;
+                try {
+                    out = getContentResolver().openOutputStream(data.getData());
+                    out.write(readAll(new FileInputStream(tmp)));
+                    ok = true;
+                } catch (Exception ignored) {
+                    // Falls through to the failure callback below.
+                } finally {
+                    try {
+                        if (out != null) out.close();
+                    } catch (Exception ignored) {
+                    }
+                }
+            }
+            tmp.delete();
+            callJs("window.SakuBackup&&SakuBackup.onSaveResult(" + ok + ")");
+            return;
+        }
+        if (requestCode == OPEN_REQ) {
+            if (resultCode == RESULT_OK && data != null && data.getData() != null) {
+                try {
+                    InputStream in = getContentResolver().openInputStream(data.getData());
+                    picked = new String(readAll(in), "UTF-8");
+                } catch (Exception e) {
+                    picked = null;
+                }
+                callJs("window.SakuBackup&&SakuBackup.onPicked()");
+            } else {
+                callJs("window.SakuBackup&&SakuBackup.onPickedCancel()");
+            }
+            return;
+        }
         super.onActivityResult(requestCode, resultCode, data);
+    }
+
+    private static byte[] readAll(InputStream in) throws Exception {
+        ByteArrayOutputStream buf = new ByteArrayOutputStream();
+        byte[] chunk = new byte[8192];
+        int n;
+        while ((n = in.read(chunk)) > 0) {
+            buf.write(chunk, 0, n);
+        }
+        in.close();
+        return buf.toByteArray();
     }
 
     @Override
@@ -73,5 +214,3 @@ public class MainActivity extends Activity {
         }
     }
 }
-
-
