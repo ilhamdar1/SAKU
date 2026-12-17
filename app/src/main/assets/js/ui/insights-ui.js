@@ -211,10 +211,10 @@
     if (!mountEl || !global.SakuInsightsService) return;
     const data = global.SakuInsightsService.getInsights(activePeriod);
     const chips = `
-      <div class="ins-chips bg-light-surface-container-low border border-light-outline-variant p-xs rounded-lg" role="tablist" aria-label="Filter periode analisis">
+      <div class="ins-chips bg-light-surface-container-low border border-light-outline-variant p-xs rounded-lg" role="group" aria-label="Filter periode analisis">
         ${PERIOD_OPTIONS.map(opt => {
           const active = opt.key === activePeriod;
-          return `<button type="button" role="tab" aria-selected="${active}" data-period="${opt.key}" class="tap-scale ins-chip ${active ? 'bg-light-primary text-light-on-primary' : 'text-light-on-surface-variant'}">${opt.label}</button>`;
+          return `<button type="button" aria-pressed="${active}" data-period="${opt.key}" class="tap-scale ins-chip ${active ? 'bg-light-primary text-light-on-primary' : 'text-light-on-surface-variant'}">${opt.label}</button>`;
         }).join('')}
       </div>`;
     mountEl.innerHTML = chips + renderSpending(data) + renderComparison(data.comparison) + renderDaily(data) + renderForecast(data.forecast);

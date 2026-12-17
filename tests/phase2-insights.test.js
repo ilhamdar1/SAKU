@@ -180,4 +180,42 @@ test('service.compute: composes all insights from actual data only (pure)', () =
   assert.ok(Math.abs(ins.forecast.forecast - 2325000) < 1e-9);
 });
 
+test('comparison: future-dated transactions stay out of the current month total', () => {
+  const txs = [
+    exp(100000, 'Makanan', '2026-12-10'),
+    exp(900000, 'Makanan', '2026-12-25'), // dated after today
+    exp(500000, 'Makanan', '2026-11-10')
+  ];
+  const cmp = Analytics.monthlyComparison(txs, '2026-12', '2026-11', '2026-12-17');
+  assert.strictEqual(cmp.currentTotal, 100000);
+  assert.strictEqual(cmp.drivers.find(d => d.category === 'Makanan').delta, -400000);
+  // A finished month is never clipped.
+  const past = Analytics.monthlyComparison(txs, '2026-11', '2026-10', '2026-12-17');
+  assert.strictEqual(past.currentTotal, 500000);
+});
+
+test('spending: category names that collide with Object.prototype stay numeric', () => {
+  const res = Analytics.spendingByCategory([
+    exp(100, 'constructor', '2026-12-01'),
+    exp(200, '__proto__', '2026-12-01'),
+    exp(300, 'Makanan', '2026-12-01')
+  ], '2026-12-01', '2026-12-31');
+  assert.strictEqual(res.total, 600);
+  assert.strictEqual(sum(res.items), 600);
+  res.items.forEach(it => assert.strictEqual(typeof it.amount, 'number'));
+  const cmp = Analytics.monthlyComparison([
+    exp(100, 'toString', '2026-11-01'),
+    exp(300, 'Makanan', '2026-12-01')
+  ], '2026-12', '2026-11', '2026-12-17');
+  assert.strictEqual(cmp.previousTotal, 100);
+  assert.strictEqual(cmp.currentTotal, 300);
+  assert.ok(cmp.drivers.every(d => typeof d.current === 'number' && typeof d.previous === 'number'));
+});
+
+test('service.compute: defaults the date instead of crashing when today is omitted', () => {
+  const ins = Service.compute([], 'this-month');
+  assert.ok(/^\d{4}-\d{2}$/.test(ins.period.currentMonth));
+  assert.strictEqual(ins.spending.total, 0);
+});
+
 console.log(`\n${passed} tests passed`);

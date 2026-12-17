@@ -110,7 +110,7 @@
   // A. Spending analysis: expenses only, grouped by category, sorted largest first.
   function spendingByCategory(txs, startISO, endISO) {
     let total = 0;
-    const map = {};
+    const map = Object.create(null); // null-proto: a category named "constructor" must not hit Object.prototype
     (txs || []).forEach(tx => {
       if (!isValidExpense(tx) || !inRange(tx, startISO, endISO)) return;
       const amount = Number(tx.amount);
@@ -125,17 +125,19 @@
     return { total, items };
   }
 
-  // B. Month-over-month comparison.
-  function monthlyComparison(txs, currentYM, previousYM) {
+  // B. Month-over-month comparison. `todayISO` clips the current month so this card
+  // never counts transactions dated in the future that the spending card ignores.
+  function monthlyComparison(txs, currentYM, previousYM, todayISO) {
     const curRange = monthRange(currentYM);
     const prevRange = monthRange(previousYM);
-    const cur = spendingByCategory(txs, curRange.start, curRange.end);
+    const curEnd = validDate(todayISO) && todayISO < curRange.end ? todayISO : curRange.end;
+    const cur = spendingByCategory(txs, curRange.start, curEnd);
     const prev = spendingByCategory(txs, prevRange.start, prevRange.end);
-    const prevMap = {};
+    const prevMap = Object.create(null);
     prev.items.forEach(it => { prevMap[it.category] = it.amount; });
-    const curMap = {};
+    const curMap = Object.create(null);
     cur.items.forEach(it => { curMap[it.category] = it.amount; });
-    const cats = Object.keys(Object.assign({}, prevMap, curMap));
+    const cats = Array.from(new Set(cur.items.map(i => i.category).concat(prev.items.map(i => i.category))));
     const drivers = cats.map(category => {
       const current = curMap[category] || 0;
       const previous = prevMap[category] || 0;

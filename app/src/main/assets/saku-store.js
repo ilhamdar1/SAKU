@@ -104,7 +104,7 @@
   }
 
   function getCategoryMeta(cat) {
-    return CATEGORY_META[cat] || { icon: 'category', color: '#64748B' };
+    return Object.prototype.hasOwnProperty.call(CATEGORY_META, cat) ? CATEGORY_META[cat] : { icon: 'category', color: '#64748B' };
   }
 
   // Transactions

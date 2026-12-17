@@ -10,12 +10,12 @@
     const { A, F } = core();
     if (!A || !F) throw new Error('Analytics engines not loaded');
     const period = A.resolvePeriod(periodKey, todayISO);
-    const curYM = todayISO.slice(0, 7);
+    const curYM = period.currentMonth;
     const prevYM = A.shiftMonth(curYM, -1);
     return {
       period,
       spending: A.spendingByCategory(txs, period.start, period.effectiveEnd),
-      comparison: A.monthlyComparison(txs, curYM, prevYM),
+      comparison: A.monthlyComparison(txs, curYM, prevYM, todayISO),
       daily: A.dailyAverages(txs, period.start, period.end, todayISO),
       forecast: F.monthForecast(A, txs, curYM, todayISO)
     };
