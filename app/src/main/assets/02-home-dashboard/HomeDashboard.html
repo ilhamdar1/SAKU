@@ -8,6 +8,7 @@
   <script src="../saku-store.js"></script>
   <script src="../saku-backup.js"></script>
   <script src="../js/core/wallet-engine.js"></script>
+  <script src="../js/core/recurring-engine.js"></script>
   <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
 </head>
 <body class="bg-light-background text-light-on-background font-body min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen">
@@ -45,14 +46,18 @@
           </button>
         </div>
 
-        <div class="flex items-center justify-between pt-md border-t border-light-on-primary/20">
-          <a href="../12-wallets/Wallets.html" class="tap-scale inline-flex items-center gap-xs font-label text-label-md text-light-on-primary hover:underline">
+        <div class="grid grid-cols-3 items-center gap-xs pt-md border-t border-light-on-primary/20">
+          <a href="../12-wallets/Wallets.html" class="tap-scale inline-flex items-center justify-center gap-xs font-label text-label-sm text-light-on-primary hover:underline">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_balance_wallet</span>
-            <span data-design-text-token="label-md">Dompet Saya</span>
+            <span data-design-text-token="label-md">Dompet</span>
           </a>
-          <a href="../09-savings-goals/SavingsGoals.html" class="tap-scale inline-flex items-center gap-xs font-label text-label-md text-light-on-primary hover:underline">
+          <a href="../13-recurring/Recurring.html" class="tap-scale inline-flex items-center justify-center gap-xs font-label text-label-sm text-light-on-primary hover:underline">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">event_repeat</span>
+            <span data-design-text-token="label-md">Berulang</span>
+          </a>
+          <a href="../09-savings-goals/SavingsGoals.html" class="tap-scale inline-flex items-center justify-center gap-xs font-label text-label-sm text-light-on-primary hover:underline">
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">savings</span>
-            <span data-design-text-token="label-md">Target Tabungan</span>
+            <span data-design-text-token="label-md">Target</span>
           </a>
         </div>
       </article>
@@ -193,6 +198,11 @@
   <script>
     SakuStore.initCommonUI();
     SakuBackup.auto();
+    SakuStore.autoPostDue();
+    if (window.SakuNative && SakuNative.scheduleReminders && window.SakuRecurringEngine) {
+      const _plan = SakuRecurringEngine.reminderPlan(SakuStore.getRecurringRules(), SakuStore.getTransactions(), SakuStore.getTodayISO(), Date.now());
+      SakuNative.scheduleReminders(JSON.stringify(_plan));
+    }
 
     let hiddenBalance = false;
     let currentBalance = 0;

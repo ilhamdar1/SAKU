@@ -23,6 +23,7 @@ public class MainActivity extends Activity {
     private static final int FILE_CHOOSER_REQ = 1001;
     private static final int SAVE_REQ = 1002;
     private static final int OPEN_REQ = 1003;
+    private static final int NOTIF_REQ = 1004;
     private WebView web;
     private ValueCallback<Uri[]> fileCallback;
     private String picked;
@@ -119,6 +120,37 @@ public class MainActivity extends Activity {
         @JavascriptInterface
         public boolean hasAuto() {
             return autoFile().exists();
+        }
+
+        @JavascriptInterface
+        public boolean notificationsGranted() {
+            return ReminderScheduler.granted(MainActivity.this);
+        }
+
+        @JavascriptInterface
+        public void requestNotificationPermission() {
+            runOnUiThread(new Runnable() {
+                public void run() {
+                    if (android.os.Build.VERSION.SDK_INT >= 33 && !ReminderScheduler.granted(MainActivity.this)) {
+                        requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, NOTIF_REQ);
+                    } else {
+                        callJs("window.SakuNotifications&&SakuNotifications.onPermissionResult(" + ReminderScheduler.granted(MainActivity.this) + ")");
+                    }
+                }
+            });
+        }
+
+        @JavascriptInterface
+        public void scheduleReminders(String json) {
+            ReminderScheduler.schedulePlan(getApplicationContext(), json);
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == NOTIF_REQ) {
+            callJs("window.SakuNotifications&&SakuNotifications.onPermissionResult(" + ReminderScheduler.granted(this) + ")");
         }
     }
 

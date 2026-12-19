@@ -8,7 +8,8 @@
     GOALS: 'saku_goals',
     PROFILE: 'saku_profile',
     WALLETS: 'saku_wallets',
-    TRANSFERS: 'saku_transfers'
+    TRANSFERS: 'saku_transfers',
+    RECURRING: 'saku_recurring'
   };
 
   const CATEGORY_META = {
@@ -134,7 +135,8 @@
       date: tx.date || getTodayISO(),
       time: tx.time || getNowTime(),
       note: (tx.note || '').trim(),
-      receiptDataUrl: tx.receiptDataUrl || ''
+      receiptDataUrl: tx.receiptDataUrl || '',
+      ...(tx.recurringRuleId ? { recurringRuleId: tx.recurringRuleId, occurrenceDate: tx.occurrenceDate } : {})
     };
     list.unshift(item);
     list.sort((a, b) => (b.date + ' ' + b.time).localeCompare(a.date + ' ' + a.time));
@@ -243,6 +245,97 @@
   function deleteGoal(id) {
     const list = getGoals().filter(g => g.id !== id);
     writeJSON(KEYS.GOALS, list);
+  }
+
+  // Recurring rules: confirmation/dedupe logic stays here so every screen shares it.
+  function getRecurringRules() {
+    const list = readJSON(KEYS.RECURRING, []);
+    return Array.isArray(list) ? list : [];
+  }
+
+  function getRecurringRule(id) {
+    return getRecurringRules().find(r => r.id === id) || null;
+  }
+
+  // Throws Error(reason) so UI and callers can show the validation message.
+  function saveRecurringRule(rule) {
+    const E = global.SakuRecurringEngine;
+    const list = getRecurringRules();
+    const existing = rule && rule.id ? list.find(r => r.id === rule.id) : null;
+    const merged = { ...(existing || {}), ...(rule || {}) };
+    if (!merged.walletId) merged.walletId = defaultWalletId();
+    if (merged.interval === undefined || merged.interval === null || merged.interval === '') merged.interval = 1;
+    const check = E.validateRule(merged, getWallets());
+    if (!check.ok) throw new Error(check.reason);
+    const clean = E.normalizeRule(merged, getTodayISO());
+    clean.nextOccurrence = E.nextOccurrence(clean, getTodayISO());
+    if (existing) {
+      const idx = list.findIndex(r => r.id === existing.id);
+      clean.id = existing.id;
+      clean.createdAt = existing.createdAt || clean.createdAt;
+      list[idx] = clean;
+    } else {
+      clean.id = 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+      clean.createdAt = getTodayISO();
+      list.unshift(clean);
+    }
+    writeJSON(KEYS.RECURRING, list);
+    return clean;
+  }
+
+  function deleteRecurringRule(id) {
+    writeJSON(KEYS.RECURRING, getRecurringRules().filter(r => r.id !== id));
+  }
+
+  // Creates the transaction for one occurrence. Repeating the same rule+date returns
+  // the existing transaction instead of duplicating it (dedupe key).
+  function confirmRecurring(ruleId, occurrenceDate) {
+    const E = global.SakuRecurringEngine;
+    const rule = getRecurringRule(ruleId);
+    if (!rule) return { ok: false, reason: 'Transaksi berulang tidak ditemukan.' };
+    if (!E.isOccurrence(rule, occurrenceDate)) return { ok: false, reason: 'Tanggal tidak termasuk jadwal.' };
+    const existing = getTransactions().find(t => t.recurringRuleId === ruleId && t.occurrenceDate === occurrenceDate);
+    if (existing) return { ok: true, existing: true, tx: existing };
+    const wallet = getWallet(rule.walletId);
+    if (!wallet || wallet.isArchived) return { ok: false, reason: 'Dompet aturan ini tidak aktif. Ubah dompetnya dulu.' };
+    const tx = addTransaction({
+      type: rule.type,
+      amount: rule.amount,
+      category: rule.categoryId || 'Lainnya',
+      walletId: rule.walletId,
+      date: occurrenceDate,
+      note: rule.title,
+      recurringRuleId: ruleId,
+      occurrenceDate: occurrenceDate
+    });
+    return { ok: true, existing: false, tx: tx };
+  }
+
+  function dismissRecurring(ruleId, occurrenceDate) {
+    const list = getRecurringRules();
+    const idx = list.findIndex(r => r.id === ruleId);
+    if (idx === -1) return null;
+    const skipped = Array.isArray(list[idx].skippedDates) ? list[idx].skippedDates.slice() : [];
+    if (skipped.indexOf(occurrenceDate) < 0) skipped.push(occurrenceDate);
+    list[idx] = { ...list[idx], skippedDates: skipped };
+    writeJSON(KEYS.RECURRING, list);
+    return list[idx];
+  }
+
+  // Only rules the user explicitly marked autoPost create transactions on their own.
+  function autoPostDue(todayISO) {
+    const E = global.SakuRecurringEngine;
+    if (!E) return 0;
+    const today = E.isDate(todayISO) ? todayISO : getTodayISO();
+    let created = 0;
+    getRecurringRules().forEach(rule => {
+      if (!rule.autoPost || rule.status !== 'active') return;
+      E.dueOccurrences(rule, today, getTransactions()).forEach(date => {
+        const res = confirmRecurring(rule.id, date);
+        if (res.ok && !res.existing) created++;
+      });
+    });
+    return created;
   }
 
   // Wallets
@@ -397,6 +490,9 @@
     localStorage.removeItem(KEYS.PROFILE);
     localStorage.removeItem(KEYS.WALLETS);
     localStorage.removeItem(KEYS.TRANSFERS);
+    localStorage.removeItem(KEYS.RECURRING);
+    localStorage.removeItem('saku_recurring_notified');
+    localStorage.removeItem('saku_recurring_scheduled');
     localStorage.removeItem(KEYS.ONBOARDED);
   }
 
@@ -475,6 +571,13 @@
     getTransfers,
     addTransfer,
     deleteTransfer,
+    getRecurringRules,
+    getRecurringRule,
+    saveRecurringRule,
+    deleteRecurringRule,
+    confirmRecurring,
+    dismissRecurring,
+    autoPostDue,
     getProfile,
     saveProfile,
     applyTheme,

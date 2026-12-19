@@ -3,7 +3,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = 2;
+  const VERSION = 3;
   const AUTO_AT = 'saku_autobackup_at';
   const AUTO_COUNT = 'saku_autobackup_count';
 
@@ -55,6 +55,7 @@
       goals: S.getGoals(),
       wallets: S.getWallets(),
       transfers: S.getTransfers(),
+      recurring: S.getRecurringRules(),
       profile: S.getProfile(),
       onboarded: localStorage.getItem('saku_onboarded') === '1'
     };
@@ -107,7 +108,7 @@
       if (t.type !== 'income' && t.type !== 'expense') fail(`Transaksi #${no} jenisnya tidak dikenal.`);
       if (!isNum(t.amount) || t.amount < 0) fail(`Transaksi #${no} nominalnya tidak valid.`);
       if (!isDate(t.date)) fail(`Transaksi #${no} tanggalnya tidak valid.`);
-      return {
+      const item = {
         id: t.id,
         type: t.type,
         amount: Math.round(t.amount),
@@ -118,6 +119,11 @@
         note: str(t.note),
         receiptDataUrl: str(t.receiptDataUrl)
       };
+      if (str(t.recurringRuleId) && isDate(t.occurrenceDate)) {
+        item.recurringRuleId = t.recurringRuleId;
+        item.occurrenceDate = t.occurrenceDate;
+      }
+      return item;
     });
 
     const budgets = list(d.budgets, 'budgets').map(function (b, i) {
@@ -175,12 +181,43 @@
       };
     });
 
+    const RECURRING_FREQ = ['daily', 'weekly', 'monthly', 'yearly'];
+    const recurring = list(d.recurring, 'recurring').map(function (r, i) {
+      const no = i + 1;
+      if (!r || typeof r !== 'object') fail(`Transaksi berulang #${no} rusak.`);
+      if (!str(r.title)) fail(`Transaksi berulang #${no} tanpa judul.`);
+      if (r.type !== 'income' && r.type !== 'expense') fail(`Transaksi berulang #${no} jenisnya tidak dikenal.`);
+      if (!isNum(r.amount) || r.amount <= 0) fail(`Transaksi berulang #${no} nominalnya tidak valid.`);
+      if (RECURRING_FREQ.indexOf(r.frequency) < 0) fail(`Transaksi berulang #${no} frekuensinya tidak dikenal.`);
+      if (!isDate(r.startDate)) fail(`Transaksi berulang #${no} tanggal mulainya tidak valid.`);
+      if (r.endDate && (!isDate(r.endDate) || r.endDate < r.startDate)) fail(`Transaksi berulang #${no} tanggal berakhirnya tidak valid.`);
+      return {
+        id: str(r.id) || 'rec_restore_' + no,
+        title: r.title.trim(),
+        type: r.type,
+        amount: Math.round(r.amount),
+        categoryId: str(r.categoryId) || 'Lainnya',
+        walletId: walletIds.indexOf(r.walletId) >= 0 ? r.walletId : fallbackWallet,
+        frequency: r.frequency,
+        interval: isNum(r.interval) && r.interval >= 1 ? Math.round(r.interval) : 1,
+        startDate: r.startDate,
+        endDate: isDate(r.endDate) ? r.endDate : '',
+        nextOccurrence: isDate(r.nextOccurrence) ? r.nextOccurrence : '',
+        status: r.status === 'paused' ? 'paused' : 'active',
+        autoPost: !!r.autoPost,
+        missedPolicy: ['all', 'latest', 'skip'].indexOf(r.missedPolicy) >= 0 ? r.missedPolicy : 'all',
+        skippedDates: Array.isArray(r.skippedDates) ? r.skippedDates.filter(isDate) : [],
+        createdAt: isDate(r.createdAt) ? r.createdAt : ''
+      };
+    });
+
     return {
       transactions: transactions,
       budgets: budgets,
       goals: goals,
       wallets: wallets,
       transfers: transfers,
+      recurring: recurring,
       profile: profile,
       onboarded: d.onboarded !== false
     };
@@ -205,6 +242,10 @@
         return Object.assign({}, t, { walletId: 'wal_default' });
       }) : data.transactions;
       return out;
+    },
+    // v2 -> v3: recurring rules collection is new; old backups simply have none.
+    2: function (data) {
+      return Object.assign({}, data, { recurring: [] });
     }
   };
 
@@ -248,6 +289,7 @@
       saku_goals: JSON.stringify(data.goals),
       saku_wallets: JSON.stringify(data.wallets || []),
       saku_transfers: JSON.stringify(data.transfers || []),
+      saku_recurring: JSON.stringify(data.recurring || []),
       saku_profile: JSON.stringify(data.profile),
       saku_onboarded: data.onboarded ? '1' : '0'
     };

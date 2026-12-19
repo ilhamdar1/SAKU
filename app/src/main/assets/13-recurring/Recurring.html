@@ -1,0 +1,501 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAKU — Transaksi Berulang</title>
+  <link rel="stylesheet" href="../saku-tailwind.css">
+  <link rel="stylesheet" href="../saku-fonts.css">
+  <link rel="stylesheet" href="../saku-ui.css">
+  <script src="../saku-store.js"></script>
+  <script src="../saku-backup.js"></script>
+  <script src="../js/core/recurring-engine.js"></script>
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; } .sheet-scroll { max-height: 92vh; overflow-y: auto; } .interval-input { width: 84px; } .rule-del { width: 36px; height: 36px; } .rule-actions { justify-content: flex-end; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body min-h-[884px] flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <header class="px-page-margin py-sm flex items-center justify-between anim-enter">
+    <a href="../02-home-dashboard/HomeDashboard.html" aria-label="Kembali ke Home" class="tap-scale w-[48px] h-[48px] rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface inline-flex items-center justify-center hover:bg-light-surface-container-low">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+    </a>
+    <h1 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Transaksi Berulang</h1>
+    <button type="button" onclick="openRuleSheet()" aria-label="Tambah transaksi berulang" class="tap-scale w-[48px] h-[48px] rounded-full bg-light-primary text-light-on-primary inline-flex items-center justify-center">
+      <span class="material-symbols-outlined text-[22px]" aria-hidden="true">add</span>
+    </button>
+  </header>
+
+  <main class="flex-1 px-page-margin pb-xl flex flex-col gap-section-gap">
+
+    <!-- Notification permission / status -->
+    <section id="notif-box" hidden class="bg-light-surface border border-light-outline-variant rounded-lg p-lg flex items-center justify-between gap-md anim-enter anim-delay-1" aria-label="Pengingat">
+      <div class="flex items-center gap-md min-w-0">
+        <div class="w-10 h-10 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center shrink-0">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">notifications</span>
+        </div>
+        <p id="notif-text" class="font-body text-body-sm text-light-on-surface-variant"></p>
+      </div>
+      <button id="notif-btn" type="button" hidden onclick="SakuNative.requestNotificationPermission()" class="tap-scale shrink-0 min-h-[40px] px-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md">Aktifkan</button>
+    </section>
+
+    <!-- Due occurrences -->
+    <section id="due-section" hidden class="flex flex-col gap-md anim-enter anim-delay-2" aria-label="Jatuh Tempo">
+      <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Jatuh Tempo</h2>
+      <div id="due-list" class="flex flex-col gap-md"></div>
+    </section>
+
+    <!-- Rules list -->
+    <section class="flex flex-col gap-md anim-enter anim-delay-3" aria-label="Daftar Transaksi Berulang">
+      <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Aturan Berulang</h2>
+      <div id="rules-list" class="flex flex-col gap-md"></div>
+      <div id="rules-empty" class="bg-light-surface border border-light-outline-variant rounded-lg p-xl flex flex-col items-center text-center gap-sm">
+        <div class="w-12 h-12 rounded-full bg-light-surface-container-low text-light-on-surface-variant flex items-center justify-center">
+          <span class="material-symbols-outlined text-[24px]" aria-hidden="true">event_repeat</span>
+        </div>
+        <p class="font-title text-title-sm text-light-on-surface">Belum ada transaksi berulang</p>
+        <p class="font-body text-body-sm text-light-on-surface-variant">Catat tagihan bulanan, gaji, atau langganan agar tidak terlewat.</p>
+        <button type="button" onclick="openRuleSheet()" class="tap-scale mt-xs min-h-[42px] px-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center gap-xs">
+          <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
+          <span>Tambah Aturan</span>
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Rule Form Sheet -->
+  <div id="rule-sheet" hidden class="anim-backdrop fixed inset-0 z-50 bg-light-on-surface/40 flex items-end justify-center">
+    <div class="anim-sheet sheet-scroll w-full max-w-md bg-light-surface rounded-t-2xl p-xl flex flex-col gap-md">
+      <div class="flex items-center justify-between">
+        <h2 id="rule-sheet-title" data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Tambah Transaksi Berulang</h2>
+        <button type="button" onclick="closeRuleSheet()" aria-label="Tutup" class="tap-scale w-10 h-10 rounded-full hover:bg-light-surface-container-low inline-flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <input id="rule-id" type="hidden" value="">
+
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Judul</span>
+        <input id="rule-title" type="text" maxlength="40" placeholder="Contoh: Internet Rumah" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface">
+      </label>
+
+      <div class="grid grid-cols-2 gap-md">
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Jenis</span>
+          <select id="rule-type" onchange="onRuleTypeChange()" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface">
+            <option value="expense">Pengeluaran</option>
+            <option value="income">Pemasukan</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Nominal (Rp)</span>
+          <input id="rule-amount" type="number" min="1" inputmode="numeric" placeholder="100000" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface">
+        </label>
+      </div>
+
+      <div class="grid grid-cols-2 gap-md">
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Kategori</span>
+          <select id="rule-category" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface"></select>
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Dompet</span>
+          <select id="rule-wallet" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface"></select>
+        </label>
+      </div>
+
+      <div class="grid grid-cols-2 gap-md">
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Frekuensi</span>
+          <select id="rule-frequency" onchange="onScheduleChange()" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface">
+            <option value="daily">Harian</option>
+            <option value="weekly">Mingguan</option>
+            <option value="monthly" selected>Bulanan</option>
+            <option value="yearly">Tahunan</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Setiap</span>
+          <div class="flex items-center gap-sm">
+            <input id="rule-interval" type="number" min="1" max="999" inputmode="numeric" value="1" oninput="onScheduleChange()" class="interval-input min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface">
+            <span id="rule-interval-unit" class="font-body text-body-sm text-light-on-surface-variant">bulan</span>
+          </div>
+        </label>
+      </div>
+
+      <div class="grid grid-cols-2 gap-md">
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Mulai</span>
+          <input id="rule-start" type="date" onchange="onScheduleChange()" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface">
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Berakhir (opsional)</span>
+          <input id="rule-end" type="date" onchange="onScheduleChange()" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface">
+        </label>
+      </div>
+
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Tanggal Terlewat</span>
+        <select id="rule-missed" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface">
+          <option value="all">Tampilkan semua tanggal terlewat</option>
+          <option value="latest">Hanya tanggal terbaru</option>
+          <option value="skip">Lewati tanggal terlewat</option>
+        </select>
+      </label>
+
+      <label class="flex items-start gap-md p-md rounded-lg bg-light-surface-container-low">
+        <input id="rule-auto" type="checkbox" style="accent-color:#2563EB" class="mt-xs w-5 h-5">
+        <span class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Catat otomatis saat jatuh tempo</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant">Jika tidak dicentang, transaksi baru dibuat setelah Anda menekan Konfirmasi.</span>
+        </span>
+      </label>
+
+      <p id="rule-preview" class="font-body text-body-sm text-light-on-surface-variant"></p>
+      <p id="rule-error" hidden role="alert" class="font-body text-body-sm text-light-error"></p>
+      <button type="button" onclick="saveRuleForm()" class="tap-scale w-full min-h-[48px] rounded bg-light-primary text-light-on-primary font-label text-label-lg">
+        <span data-design-text-token="label-lg">Simpan Aturan</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="rec-toast" hidden role="status" class="anim-pop fixed bottom-[96px] left-page-margin right-page-margin z-40 bg-light-on-surface text-light-surface rounded-lg px-lg py-md flex items-center justify-between gap-md shadow-lg">
+    <span id="rec-toast-msg" class="font-body text-body-sm"></span>
+    <button type="button" onclick="document.getElementById('rec-toast').hidden = true" class="font-label text-label-md text-emerald-green">Tutup</button>
+  </div>
+
+  <div class="pb-xs">
+    <div class="w-[108px] h-[4px] rounded-full bg-light-outline-variant mx-auto"></div>
+  </div>
+
+  <script>
+    SakuStore.initCommonUI();
+    SakuBackup.auto();
+
+    const Engine = SakuRecurringEngine;
+    const EXPENSE_CATS = ['Makanan', 'Transportasi', 'Belanja', 'Pendidikan', 'Hiburan', 'Kesehatan', 'Tagihan', 'Kebutuhan Pribadi', 'Lainnya'];
+    const INCOME_CATS = ['Gaji', 'Freelance', 'Bisnis', 'Hadiah', 'Investasi', 'Lainnya'];
+    const FREQ_LABELS = { daily: 'Hari', weekly: 'Minggu', monthly: 'Bulan', yearly: 'Tahun' };
+    const FREQ_UNITS = { daily: 'hari', weekly: 'minggu', monthly: 'bulan', yearly: 'tahun' };
+
+    let toastTimer = null;
+    function showToast(msg) {
+      document.getElementById('rec-toast-msg').textContent = msg;
+      document.getElementById('rec-toast').hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { document.getElementById('rec-toast').hidden = true; }, 3200);
+    }
+
+    function walletName(id) {
+      const w = SakuStore.getWallet(id);
+      return w ? w.name : 'Dompet tidak ditemukan';
+    }
+
+    function syncReminders() {
+      if (!window.SakuNative || !SakuNative.scheduleReminders) return;
+      const plan = Engine.reminderPlan(SakuStore.getRecurringRules(), SakuStore.getTransactions(), SakuStore.getTodayISO(), Date.now());
+      SakuNative.scheduleReminders(JSON.stringify(plan));
+    }
+
+    window.SakuNotifications = {
+      onPermissionResult: function () { renderNotif(); }
+    };
+
+    function renderNotif() {
+      const box = document.getElementById('notif-box');
+      if (!window.SakuNative || !SakuNative.notificationsGranted) {
+        box.hidden = true;
+        return;
+      }
+      box.hidden = false;
+      const ok = SakuNative.notificationsGranted();
+      document.getElementById('notif-text').textContent = ok
+        ? 'Pengingat lokal aktif: H-1, hari jatuh tempo, dan saat belum dikonfirmasi.'
+        : 'Izin notifikasi belum aktif. Aktifkan agar pengingat jatuh tempo muncul.';
+      document.getElementById('notif-btn').hidden = ok;
+    }
+
+    function confirmOccurrence(ruleId, date) {
+      const res = SakuStore.confirmRecurring(ruleId, date);
+      if (!res.ok) {
+        showToast(res.reason);
+        return;
+      }
+      renderAll();
+      showToast(res.existing ? 'Transaksi tanggal ini sudah tercatat.' : 'Transaksi dicatat: ' + SakuStore.formatDateLabel(date) + '.');
+    }
+
+    function skipOccurrence(ruleId, date) {
+      SakuStore.dismissRecurring(ruleId, date);
+      renderAll();
+      showToast('Tanggal ' + SakuStore.formatDateLabel(date) + ' dilewati.');
+    }
+
+    function toggleRuleStatus(id) {
+      const rule = SakuStore.getRecurringRule(id);
+      if (!rule) return;
+      const next = rule.status === 'paused' ? 'active' : 'paused';
+      try {
+        SakuStore.saveRecurringRule({ ...rule, status: next });
+        renderAll();
+        showToast(next === 'paused' ? 'Aturan dijeda. Tidak ada transaksi atau pengingat baru.' : 'Aturan diaktifkan kembali.');
+      } catch (e) {
+        showToast(e.message);
+      }
+    }
+
+    function deleteRule(id) {
+      SakuStore.deleteRecurringRule(id);
+      renderAll();
+      showToast('Aturan dihapus. Transaksi yang sudah tercatat tetap tersimpan.');
+    }
+
+    function nextFreeOccurrence(rule, today, txs) {
+      const skipped = Array.isArray(rule.skippedDates) ? rule.skippedDates : [];
+      let cursor = Engine.nextOccurrence(rule, today);
+      for (let i = 0; cursor && i < 5000; i++) {
+        if (skipped.indexOf(cursor) < 0 && !Engine.isPosted(txs, rule.id, cursor)) return cursor;
+        cursor = Engine.nextOccurrence(rule, Engine.addDays(cursor, 1));
+      }
+      return '';
+    }
+
+    function describeSchedule(rule) {
+      const n = Math.max(1, parseInt(rule.interval, 10) || 1);
+      const unit = FREQ_LABELS[rule.frequency] || 'Bulan';
+      const every = rule.frequency === 'daily' && n === 1 ? 'Setiap hari'
+        : rule.frequency === 'weekly' && n === 1 ? 'Setiap minggu'
+        : rule.frequency === 'monthly' && n === 1 ? 'Setiap bulan'
+        : rule.frequency === 'yearly' && n === 1 ? 'Setiap tahun'
+        : `Setiap ${n} ${unit.toLowerCase()}`;
+      const end = rule.endDate ? ' · sampai ' + SakuStore.formatDateLabel(rule.endDate) : '';
+      return `${every} · mulai ${SakuStore.formatDateLabel(rule.startDate)}${end}`;
+    }
+
+    function renderAll() {
+      const today = SakuStore.getTodayISO();
+      const rules = SakuStore.getRecurringRules();
+      const txs = SakuStore.getTransactions();
+
+      // Due occurrences for active rules
+      const due = [];
+      rules.forEach(rule => {
+        if (rule.status !== 'active') return;
+        Engine.dueOccurrences(rule, today, txs).forEach(date => due.push({ rule, date }));
+      });
+      due.sort((a, b) => a.date.localeCompare(b.date) || a.rule.title.localeCompare(b.rule.title));
+
+      const dueSection = document.getElementById('due-section');
+      if (due.length > 0) {
+        dueSection.hidden = false;
+        document.getElementById('due-list').innerHTML = due.map(({ rule, date }) => {
+          const late = date < today;
+          const sign = rule.type === 'income' ? '+' : '-';
+          return `
+            <article data-rule-id="${rule.id}" data-date="${date}" class="bg-light-surface border ${late ? 'border-light-error' : 'border-light-outline-variant'} rounded-lg p-lg flex flex-col gap-md">
+              <div class="flex items-center justify-between gap-md">
+                <div class="min-w-0">
+                  <h3 class="font-title text-title-sm text-light-on-surface truncate">${SakuStore.escapeHtml(rule.title)}</h3>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">${SakuStore.formatDateLabel(date)}${late ? ' · terlewat' : ''} · ${SakuStore.escapeHtml(walletName(rule.walletId))}</p>
+                </div>
+                <p class="font-headline text-title-md ${rule.type === 'income' ? 'text-light-secondary' : 'text-light-on-surface'} tabular-nums shrink-0">${sign}${SakuStore.formatRupiah(rule.amount)}</p>
+              </div>
+              <div class="flex items-center justify-between gap-sm pt-sm border-t border-light-outline-variant">
+                <span class="font-body text-body-sm text-light-on-surface-variant">${SakuStore.escapeHtml(rule.categoryId || 'Lainnya')}</span>
+                <div class="flex items-center gap-xs">
+                  <button type="button" onclick="skipOccurrence('${rule.id}', '${date}')" class="tap-scale min-h-[40px] px-md rounded-full bg-light-surface-container-low text-light-on-surface font-label text-label-md">Lewati</button>
+                  <button type="button" onclick="confirmOccurrence('${rule.id}', '${date}')" class="tap-scale min-h-[40px] px-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md">Konfirmasi</button>
+                </div>
+              </div>
+            </article>`;
+        }).join('');
+      } else {
+        dueSection.hidden = true;
+        document.getElementById('due-list').innerHTML = '';
+      }
+
+      // Rules list
+      const listEl = document.getElementById('rules-list');
+      document.getElementById('rules-empty').hidden = rules.length > 0;
+      listEl.innerHTML = rules.map(rule => {
+        const paused = rule.status === 'paused';
+        const next = paused ? '' : nextFreeOccurrence(rule, today, txs);
+        const wallet = SakuStore.getWallet(rule.walletId);
+        const archived = !!(wallet && wallet.isArchived);
+        const sign = rule.type === 'income' ? '+' : '-';
+        const nextText = paused ? 'Dijeda' : next ? 'Berikutnya ' + SakuStore.formatDateLabel(next) : 'Tidak ada jadwal berikutnya';
+        return `
+          <article data-rule-card="${rule.id}" class="border border-light-outline-variant rounded-lg p-lg flex flex-col gap-md ${paused ? 'bg-light-surface-container-low' : 'bg-light-surface'}">
+            <div class="flex items-center justify-between gap-md">
+              <div class="flex items-center gap-md min-w-0">
+                <div class="w-11 h-11 rounded-full bg-light-surface-container-low text-light-on-surface flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[22px]" aria-hidden="true">event_repeat</span>
+                </div>
+                <div class="min-w-0">
+                  <h3 class="font-title text-title-sm text-light-on-surface truncate">${SakuStore.escapeHtml(rule.title)}</h3>
+                  <div class="flex items-center gap-xs flex-wrap">
+                    <span class="font-body text-body-sm text-light-on-surface-variant">${SakuStore.escapeHtml(rule.categoryId || 'Lainnya')} · ${SakuStore.escapeHtml(wallet ? wallet.name : 'Dompet')}</span>
+                    ${paused ? '<span class="ins-pill bg-light-surface-container-low text-light-on-surface-variant">Dijeda</span>' : ''}
+                    ${rule.autoPost ? '<span class="ins-pill bg-light-primary-container text-light-on-primary-container">Otomatis</span>' : ''}
+                    ${archived ? '<span class="ins-pill bg-light-error-container text-light-on-error-container">Dompet diarsipkan</span>' : ''}
+                  </div>
+                </div>
+              </div>
+              <p class="font-headline text-title-md ${rule.type === 'income' ? 'text-light-secondary' : 'text-light-on-surface'} tabular-nums shrink-0">${sign}${SakuStore.formatRupiah(rule.amount)}</p>
+            </div>
+            <div class="flex flex-col gap-xs">
+              <p class="font-body text-body-sm text-light-on-surface-variant">${SakuStore.escapeHtml(describeSchedule(rule))}</p>
+              <p class="font-label text-label-sm ${paused ? 'text-light-on-surface-variant' : 'text-light-primary'}">${nextText}</p>
+            </div>
+            <div class="rule-actions flex items-center gap-xs pt-sm border-t border-light-outline-variant">
+              <button type="button" onclick="openRuleSheet('${rule.id}')" class="tap-scale min-h-[36px] px-md rounded-full bg-light-surface-container-low text-light-on-surface font-label text-label-sm">Ubah</button>
+              <button type="button" onclick="toggleRuleStatus('${rule.id}')" class="tap-scale min-h-[36px] px-md rounded-full bg-light-surface-container-low text-light-on-surface font-label text-label-sm">${paused ? 'Aktifkan' : 'Jeda'}</button>
+              <button type="button" onclick="deleteRule('${rule.id}')" aria-label="Hapus aturan ${SakuStore.escapeHtml(rule.title)}" class="tap-scale rule-del rounded-full bg-light-surface-container-low text-light-error inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+              </button>
+            </div>
+          </article>`;
+      }).join('');
+
+      renderNotif();
+      syncReminders();
+    }
+
+    // ---------- Rule form ----------
+    function fillCategoryOptions(type, selected) {
+      const cats = type === 'income' ? INCOME_CATS : EXPENSE_CATS;
+      const sel = document.getElementById('rule-category');
+      sel.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join('');
+      if (selected && cats.indexOf(selected) >= 0) sel.value = selected;
+      else if (selected) {
+        const opt = document.createElement('option');
+        opt.value = selected;
+        opt.textContent = selected;
+        sel.appendChild(opt);
+        sel.value = selected;
+      }
+    }
+
+    function fillWalletOptions(selected) {
+      const active = SakuStore.getWallets(false);
+      const sel = document.getElementById('rule-wallet');
+      sel.innerHTML = active.map(w => `<option value="${w.id}">${SakuStore.escapeHtml(w.name)}</option>`).join('');
+      if (selected && active.some(w => w.id === selected)) sel.value = selected;
+    }
+
+    function onRuleTypeChange() {
+      fillCategoryOptions(document.getElementById('rule-type').value, '');
+      updatePreview();
+    }
+
+    function onScheduleChange() {
+      const f = document.getElementById('rule-frequency').value;
+      document.getElementById('rule-interval-unit').textContent = FREQ_UNITS[f] || 'bulan';
+      updatePreview();
+    }
+
+    function draftFromForm() {
+      return {
+        title: document.getElementById('rule-title').value.trim(),
+        type: document.getElementById('rule-type').value,
+        amount: parseInt(document.getElementById('rule-amount').value, 10) || 0,
+        categoryId: document.getElementById('rule-category').value,
+        walletId: document.getElementById('rule-wallet').value,
+        frequency: document.getElementById('rule-frequency').value,
+        interval: parseInt(document.getElementById('rule-interval').value, 10) || 0,
+        startDate: document.getElementById('rule-start').value,
+        endDate: document.getElementById('rule-end').value,
+        missedPolicy: document.getElementById('rule-missed').value,
+        autoPost: document.getElementById('rule-auto').checked
+      };
+    }
+
+    function updatePreview() {
+      const el = document.getElementById('rule-preview');
+      const draft = draftFromForm();
+      if (!Engine.isDate(draft.startDate)) {
+        el.textContent = 'Pilih tanggal mulai untuk melihat jadwal.';
+        return;
+      }
+      if (draft.endDate && draft.endDate < draft.startDate) {
+        el.textContent = 'Tanggal berakhir harus setelah tanggal mulai.';
+        return;
+      }
+      {
+        const interval = draft.interval >= 1 ? draft.interval : 1;
+        const next = Engine.occurrencesBetween({ ...draft, interval }, SakuStore.getTodayISO(), '9999-12-31');
+        if (next.length === 0) {
+          el.textContent = 'Tidak ada jadwal berikutnya.';
+          return;
+        }
+        const shown = next.slice(0, 3).map(d => SakuStore.formatDateLabel(d)).join(', ');
+        let text = 'Jadwal berikutnya: ' + shown + (next.length > 3 ? ', …' : '');
+        const startDay = parseInt(draft.startDate.slice(8, 10), 10);
+        if ((draft.frequency === 'monthly' || draft.frequency === 'yearly') && startDay > 28) {
+          text += `\nTanggal ${startDay} menyesuaikan akhir bulan bila bulannya lebih pendek.`;
+        }
+        el.textContent = text;
+      }
+    }
+
+    function openRuleSheet(id) {
+      const rule = id ? SakuStore.getRecurringRule(id) : null;
+      document.getElementById('rule-id').value = rule ? rule.id : '';
+      document.getElementById('rule-sheet-title').textContent = rule ? 'Ubah Transaksi Berulang' : 'Tambah Transaksi Berulang';
+      document.getElementById('rule-title').value = rule ? rule.title : '';
+      document.getElementById('rule-type').value = rule ? rule.type : 'expense';
+      document.getElementById('rule-amount').value = rule ? rule.amount : '';
+      fillCategoryOptions(rule ? rule.type : 'expense', rule ? rule.categoryId : 'Makanan');
+      fillWalletOptions(rule ? rule.walletId : (SakuStore.getWallets(false)[0] || {}).id);
+      document.getElementById('rule-frequency').value = rule ? rule.frequency : 'monthly';
+      document.getElementById('rule-interval').value = rule ? rule.interval : 1;
+      document.getElementById('rule-start').value = rule ? rule.startDate : SakuStore.getTodayISO();
+      document.getElementById('rule-end').value = rule ? rule.endDate : '';
+      document.getElementById('rule-missed').value = rule ? rule.missedPolicy : 'all';
+      document.getElementById('rule-auto').checked = rule ? !!rule.autoPost : false;
+      document.getElementById('rule-error').hidden = true;
+      onScheduleChange();
+      document.getElementById('rule-sheet').hidden = false;
+    }
+
+    function closeRuleSheet() {
+      document.getElementById('rule-sheet').hidden = true;
+    }
+
+    function saveRuleForm() {
+      const id = document.getElementById('rule-id').value;
+      const draft = draftFromForm();
+      const errEl = document.getElementById('rule-error');
+      if (!draft.title) {
+        errEl.textContent = 'Judul wajib diisi.';
+        errEl.hidden = false;
+        return;
+      }
+      if (draft.amount <= 0) {
+        errEl.textContent = 'Nominal harus lebih dari 0.';
+        errEl.hidden = false;
+        return;
+      }
+      if (!draft.interval || draft.interval < 1 || draft.interval > 999) {
+        errEl.textContent = 'Interval harus 1 sampai 999.';
+        errEl.hidden = false;
+        return;
+      }
+      if (draft.endDate && draft.endDate < draft.startDate) {
+        errEl.textContent = 'Tanggal berakhir harus setelah tanggal mulai.';
+        errEl.hidden = false;
+        return;
+      }
+      try {
+        SakuStore.saveRecurringRule({ ...draft, id: id || undefined });
+        closeRuleSheet();
+        renderAll();
+        showToast(id ? 'Aturan diperbarui.' : 'Aturan berulang ditambahkan.');
+      } catch (e) {
+        errEl.textContent = e.message;
+        errEl.hidden = false;
+      }
+    }
+
+    SakuStore.autoPostDue();
+    renderAll();
+  </script>
+</body></html>
