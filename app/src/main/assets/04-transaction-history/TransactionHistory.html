@@ -129,6 +129,8 @@
 
     function renderHistory() {
       const allTxs = SakuStore.getTransactions();
+      const walletNames = {};
+      SakuStore.getWallets().forEach(w => { walletNames[w.id] = w.name; });
       const q = document.getElementById('search-input').value.trim().toLowerCase();
       const monthVal = document.getElementById('month-filter').value;
 
@@ -136,7 +138,7 @@
         if (currentType !== 'all' && tx.type !== currentType) return false;
         if (monthVal !== 'all' && !(tx.date || '').startsWith(monthVal)) return false;
         if (q) {
-          const hay = `${tx.category} ${tx.note || ''}`.toLowerCase();
+          const hay = `${tx.category} ${tx.note || ''} ${walletNames[tx.walletId] || ''}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
@@ -193,7 +195,7 @@
                 </div>
                 <div class="min-w-0">
                   <p class="font-title text-title-sm text-light-on-surface truncate">${title}</p>
-                  <p class="font-body text-body-sm text-light-on-surface-variant truncate">${SakuStore.escapeHtml(tx.category)} • ${SakuStore.escapeHtml(tx.time || '')}</p>
+                  <p class="font-body text-body-sm text-light-on-surface-variant truncate">${SakuStore.escapeHtml(tx.category)} • ${SakuStore.escapeHtml(walletNames[tx.walletId] || 'Dompet')} • ${SakuStore.escapeHtml(tx.time || '')}</p>
                 </div>
               </div>
               <span class="font-title text-title-sm ${isInc ? 'text-light-secondary' : 'text-light-error'} tabular-nums shrink-0">${isInc ? '+' : '-'}${SakuStore.formatRupiah(tx.amount)}</span>

@@ -1,0 +1,408 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SAKU — Dompet Saya</title>
+  <link rel="stylesheet" href="../saku-tailwind.css">
+  <link rel="stylesheet" href="../saku-fonts.css">
+  <link rel="stylesheet" href="../saku-ui.css">
+  <script src="../saku-store.js"></script>
+  <script src="../saku-backup.js"></script>
+  <script src="../js/core/wallet-engine.js"></script>
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-light-background text-light-on-background font-body min-h-[884px] flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+  <!-- Contextual Top App Bar -->
+  <header class="px-page-margin py-sm flex items-center justify-between anim-enter">
+    <a href="../02-home-dashboard/HomeDashboard.html" aria-label="Kembali ke Home" class="tap-scale w-[48px] h-[48px] rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface inline-flex items-center justify-center hover:bg-light-surface-container-low">
+      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
+    </a>
+    <h1 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Dompet Saya</h1>
+    <button type="button" onclick="openWalletSheet()" aria-label="Tambah dompet" class="tap-scale w-[48px] h-[48px] rounded-full bg-light-primary text-light-on-primary inline-flex items-center justify-center">
+      <span class="material-symbols-outlined text-[22px]" aria-hidden="true">add</span>
+    </button>
+  </header>
+
+  <main class="flex-1 px-page-margin pb-xl flex flex-col gap-section-gap">
+
+    <!-- Total Wealth Card -->
+    <section aria-label="Total Kekayaan" class="anim-enter anim-delay-1">
+      <article class="bg-light-primary text-light-on-primary rounded-xl p-xl flex flex-col gap-sm shadow-sm">
+        <span data-design-text-token="label-md" class="font-label text-label-md opacity-90">Total Saldo Semua Dompet</span>
+        <p id="wallets-total" data-design-text-token="display-lg-mobile" class="font-display text-display-lg-mobile tabular-nums">Rp0</p>
+        <div class="flex items-center justify-between gap-sm pt-sm border-t border-light-on-primary/20">
+          <span id="wallets-count" class="font-label text-label-md opacity-90">0 dompet aktif</span>
+          <button type="button" onclick="openTransferSheet()" class="tap-scale min-h-[40px] px-md rounded-full bg-light-on-primary text-light-primary font-label text-label-md inline-flex items-center gap-xs">
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_horiz</span>
+            <span data-design-text-token="label-md">Transfer</span>
+          </button>
+        </div>
+      </article>
+    </section>
+
+    <!-- Distribution -->
+    <section id="wallets-dist-section" hidden class="bg-light-surface border border-light-outline-variant rounded-xl p-lg flex flex-col gap-md anim-enter anim-delay-2" aria-label="Distribusi Saldo">
+      <div class="flex items-center justify-between gap-sm">
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Distribusi Saldo</h2>
+        <span id="wallets-most-active" class="font-label text-label-sm text-light-on-surface-variant text-right"></span>
+      </div>
+      <div id="wallets-dist" class="flex flex-col gap-md"></div>
+    </section>
+
+    <!-- Wallet List -->
+    <section class="flex flex-col gap-md anim-enter anim-delay-3" aria-label="Daftar Dompet">
+      <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Daftar Dompet</h2>
+      <div id="wallets-list" class="flex flex-col gap-md"></div>
+    </section>
+
+    <!-- Transfer History -->
+    <section id="transfers-section" hidden class="flex flex-col gap-md anim-enter anim-delay-4" aria-label="Riwayat Transfer">
+      <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Riwayat Transfer</h2>
+      <div id="transfers-list" class="bg-light-surface border border-light-outline-variant rounded-lg divide-y divide-light-outline-variant"></div>
+    </section>
+
+  </main>
+
+  <!-- Wallet Form Sheet -->
+  <div id="wallet-sheet" hidden class="anim-backdrop fixed inset-0 z-50 bg-light-on-surface/40 flex items-end justify-center">
+    <div class="anim-sheet w-full max-w-md bg-light-surface rounded-t-2xl p-xl flex flex-col gap-lg">
+      <div class="flex items-center justify-between">
+        <h2 id="wallet-sheet-title" data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Tambah Dompet</h2>
+        <button type="button" onclick="closeWalletSheet()" aria-label="Tutup" class="tap-scale w-10 h-10 rounded-full hover:bg-light-surface-container-low inline-flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <input id="wal-name-input" type="hidden" value="">
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Nama Dompet</span>
+        <input id="wal-name" type="text" maxlength="40" placeholder="Contoh: BCA, GoPay, Uang Tunai" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface">
+      </label>
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Jenis Dompet</span>
+        <select id="wal-type" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface">
+          <option value="Cash">Tunai (Cash)</option>
+          <option value="Bank">Bank</option>
+          <option value="E-wallet">E-wallet</option>
+          <option value="Savings">Tabungan</option>
+          <option value="Other">Lainnya</option>
+        </select>
+      </label>
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Saldo Awal (Rp)</span>
+        <input id="wal-initial" type="number" min="0" inputmode="numeric" placeholder="0" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface">
+      </label>
+      <p id="wal-error" hidden role="alert" class="font-body text-body-sm text-light-error"></p>
+      <button type="button" onclick="saveWalletForm()" class="tap-scale w-full min-h-[48px] rounded bg-light-primary text-light-on-primary font-label text-label-lg">
+        <span data-design-text-token="label-lg">Simpan Dompet</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Transfer Sheet -->
+  <div id="transfer-sheet" hidden class="anim-backdrop fixed inset-0 z-50 bg-light-on-surface/40 flex items-end justify-center">
+    <div class="anim-sheet w-full max-w-md bg-light-surface rounded-t-2xl p-xl flex flex-col gap-md max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between">
+        <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Transfer Antar Dompet</h2>
+        <button type="button" onclick="closeTransferSheet()" aria-label="Tutup" class="tap-scale w-10 h-10 rounded-full hover:bg-light-surface-container-low inline-flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Dari Dompet</span>
+        <select id="trf-source" onchange="syncTransferDest()" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface"></select>
+      </label>
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Ke Dompet</span>
+        <select id="trf-dest" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface"></select>
+      </label>
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Nominal (Rp)</span>
+        <input id="trf-amount" type="number" min="1" inputmode="numeric" placeholder="100000" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface">
+      </label>
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Tanggal</span>
+        <input id="trf-date" type="date" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface">
+      </label>
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Catatan (opsional)</span>
+        <input id="trf-note" type="text" maxlength="80" placeholder="Contoh: Isi saldo e-wallet" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface">
+      </label>
+      <p id="trf-error" hidden role="alert" class="font-body text-body-sm text-light-error"></p>
+      <button type="button" onclick="saveTransferForm()" class="tap-scale w-full min-h-[48px] rounded bg-light-primary text-light-on-primary font-label text-label-lg">
+        <span data-design-text-token="label-lg">Pindahkan Saldo</span>
+      </button>
+      <p class="font-body text-body-sm text-light-on-surface-variant">Transfer hanya memindahkan saldo antar dompet, tidak dihitung sebagai pemasukan atau pengeluaran.</p>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="wal-toast" hidden role="status" class="anim-pop fixed bottom-[96px] left-page-margin right-page-margin z-40 bg-light-on-surface text-light-surface rounded-lg px-lg py-md flex items-center justify-between gap-md shadow-lg">
+    <span id="wal-toast-msg" class="font-body text-body-sm"></span>
+    <button type="button" onclick="document.getElementById('wal-toast').hidden = true" class="font-label text-label-md text-emerald-green">Tutup</button>
+  </div>
+
+  <!-- Android System Indicator -->
+  <div class="pb-xs">
+    <div class="w-[108px] h-[4px] rounded-full bg-light-outline-variant mx-auto"></div>
+  </div>
+
+  <script>
+    SakuStore.initCommonUI();
+    SakuBackup.auto();
+
+    let toastTimer = null;
+    function showToast(msg) {
+      document.getElementById('wal-toast-msg').textContent = msg;
+      document.getElementById('wal-toast').hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { document.getElementById('wal-toast').hidden = true; }, 3200);
+    }
+
+    function allWallets() { return SakuStore.getWallets(); }
+    function activeWallets() { return SakuStore.getWallets(false); }
+
+    const WALLET_TYPE_LABELS = { 'Cash': 'Tunai', 'Bank': 'Bank', 'E-wallet': 'E-wallet', 'Savings': 'Tabungan', 'Other': 'Lainnya' };
+    const WALLET_TYPE_ICONS = { 'Cash': 'payments', 'Bank': 'account_balance', 'E-wallet': 'wallet', 'Savings': 'savings', 'Other': 'account_balance_wallet' };
+
+    // ---------- Wallet form ----------
+    function openWalletSheet(id) {
+      const wallet = id ? SakuStore.getWallet(id) : null;
+      document.getElementById('wal-name-input').value = wallet ? wallet.id : '';
+      document.getElementById('wallet-sheet-title').textContent = wallet ? 'Ubah Dompet' : 'Tambah Dompet';
+      document.getElementById('wal-name').value = wallet ? wallet.name : '';
+      document.getElementById('wal-type').value = wallet ? wallet.type : 'Cash';
+      document.getElementById('wal-initial').value = wallet ? wallet.initialBalance : '';
+      document.getElementById('wal-error').hidden = true;
+      document.getElementById('wallet-sheet').hidden = false;
+    }
+
+    function closeWalletSheet() {
+      document.getElementById('wallet-sheet').hidden = true;
+    }
+
+    function saveWalletForm() {
+      const id = document.getElementById('wal-name-input').value;
+      const name = document.getElementById('wal-name').value.trim();
+      const type = document.getElementById('wal-type').value;
+      const initialRaw = document.getElementById('wal-initial').value.trim();
+      const initialBalance = initialRaw === '' ? 0 : parseInt(initialRaw, 10);
+      const errEl = document.getElementById('wal-error');
+      if (!name) {
+        errEl.textContent = 'Nama dompet wajib diisi.';
+        errEl.hidden = false;
+        return;
+      }
+      const dup = allWallets().some(w => w.id !== id && w.name.toLowerCase() === name.toLowerCase());
+      if (dup) {
+        errEl.textContent = 'Nama dompet sudah dipakai.';
+        errEl.hidden = false;
+        return;
+      }
+      if (isNaN(initialBalance) || initialBalance < 0) {
+        errEl.textContent = 'Saldo awal tidak boleh negatif.';
+        errEl.hidden = false;
+        return;
+      }
+      SakuStore.saveWallet({ id: id || undefined, name: name, type: type, initialBalance: initialBalance });
+      closeWalletSheet();
+      renderAll();
+      showToast(id ? 'Dompet diperbarui.' : 'Dompet ditambahkan.');
+    }
+
+    // ---------- Wallet actions ----------
+    function archiveWallet(id) {
+      const w = SakuStore.getWallet(id);
+      if (!w) return;
+      if (!w.isArchived && activeWallets().length <= 1) {
+        showToast('Minimal satu dompet aktif harus ada. Tambah dompet lain dulu.');
+        return;
+      }
+      SakuStore.archiveWallet(id, !w.isArchived);
+      renderAll();
+      showToast(w.isArchived ? 'Dompet diaktifkan kembali.' : 'Dompet diarsipkan. Riwayat lama tetap tersimpan.');
+    }
+
+    function removeWallet(id) {
+      const w = SakuStore.getWallet(id);
+      if (!w) return;
+      const res = SakuStore.deleteWallet(id);
+      renderAll();
+      showToast(res.ok ? 'Dompet dihapus.' : res.reason);
+    }
+
+    // ---------- Transfer form ----------
+    function walletOptions(select, wallets, excludeId, selectedId) {
+      select.innerHTML = '';
+      wallets.filter(w => w.id !== excludeId).forEach(w => {
+        const opt = document.createElement('option');
+        opt.value = w.id;
+        opt.textContent = w.name + ' · ' + SakuStore.formatRupiah(balanceOf(w.id));
+        if (w.id === selectedId) opt.selected = true;
+        select.appendChild(opt);
+      });
+    }
+
+    function balanceOf(walletId) {
+      const w = SakuStore.getWallet(walletId);
+      return w ? SakuWalletEngine.walletBalance(w, SakuStore.getTransactions(), SakuStore.getTransfers()) : 0;
+    }
+
+    function openTransferSheet() {
+      const active = activeWallets();
+      if (active.length < 2) {
+        showToast('Butuh minimal dua dompet aktif untuk transfer.');
+        return;
+      }
+      const src = document.getElementById('trf-source');
+      walletOptions(src, active, null, active[0].id);
+      syncTransferDest();
+      document.getElementById('trf-amount').value = '';
+      document.getElementById('trf-date').value = SakuStore.getTodayISO();
+      document.getElementById('trf-note').value = '';
+      document.getElementById('trf-error').hidden = true;
+      document.getElementById('transfer-sheet').hidden = false;
+    }
+
+    function syncTransferDest() {
+      const active = activeWallets();
+      const srcId = document.getElementById('trf-source').value;
+      const dest = document.getElementById('trf-dest');
+      const prev = dest.value;
+      walletOptions(dest, active, srcId, prev);
+    }
+
+    function closeTransferSheet() {
+      document.getElementById('transfer-sheet').hidden = true;
+    }
+
+    function saveTransferForm() {
+      const payload = {
+        sourceWallet: document.getElementById('trf-source').value,
+        destinationWallet: document.getElementById('trf-dest').value,
+        amount: parseInt(document.getElementById('trf-amount').value, 10) || 0,
+        date: document.getElementById('trf-date').value || SakuStore.getTodayISO(),
+        note: document.getElementById('trf-note').value.trim()
+      };
+      const check = SakuWalletEngine.validateTransfer(
+        SakuStore.getWallets(), SakuStore.getTransactions(), SakuStore.getTransfers(), payload
+      );
+      const errEl = document.getElementById('trf-error');
+      if (!check.ok) {
+        errEl.textContent = check.reason;
+        errEl.hidden = false;
+        return;
+      }
+      SakuStore.addTransfer(payload);
+      closeTransferSheet();
+      renderAll();
+      showToast('Transfer berhasil. Total saldo tidak berubah.');
+    }
+
+    function removeTransfer(id) {
+      SakuStore.deleteTransfer(id);
+      renderAll();
+      showToast('Transfer dihapus.');
+    }
+
+    // ---------- Render ----------
+    function renderAll() {
+      const wallets = allWallets();
+      const active = wallets.filter(w => !w.isArchived);
+      const txs = SakuStore.getTransactions();
+      const transfers = SakuStore.getTransfers();
+      const summary = SakuWalletEngine.walletSummary(wallets, txs, transfers);
+      const balanceById = {};
+      summary.wallets.forEach(w => { balanceById[w.id] = w.balance; });
+
+      document.getElementById('wallets-total').textContent = (summary.total < 0 ? '-' : '') + SakuStore.formatRupiah(Math.abs(summary.total));
+      document.getElementById('wallets-count').textContent = `${active.length} dompet aktif` + (wallets.length > active.length ? ` · ${wallets.length - active.length} diarsipkan` : '');
+
+      // Distribution
+      const dist = SakuWalletEngine.walletDistribution(wallets, txs, transfers);
+      const distSection = document.getElementById('wallets-dist-section');
+      if (dist.length > 0) {
+        distSection.hidden = false;
+        document.getElementById('wallets-dist').innerHTML = dist.map(d => `
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-body text-body-sm text-light-on-surface truncate">${SakuStore.escapeHtml(d.name)}</span>
+              <span class="font-label text-label-sm text-light-on-surface-variant tabular-nums shrink-0">${d.percent}% · ${SakuStore.formatRupiah(d.balance)}</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-light-surface-container-low overflow-hidden">
+              <div class="h-full bg-light-primary rounded-full progress-animated" style="width: ${d.percent}%"></div>
+            </div>
+          </div>`).join('');
+        document.getElementById('wallets-most-active').textContent = summary.mostActive
+          ? `Teraktif: ${summary.mostActive.name} (${summary.mostActive.count} transaksi)`
+          : '';
+      } else {
+        distSection.hidden = true;
+      }
+
+      // Wallet cards
+      document.getElementById('wallets-list').innerHTML = wallets.map(w => {
+        const bal = balanceById[w.id] || 0;
+        const typeLabel = WALLET_TYPE_LABELS[w.type] || w.type;
+        const icon = WALLET_TYPE_ICONS[w.type] || 'account_balance_wallet';
+        const balCls = bal < 0 ? 'text-light-error' : 'text-light-on-surface';
+        return `
+          <article class="bg-light-surface border ${w.isArchived ? 'border-dashed border-light-outline' : 'border-light-outline-variant'} rounded-lg p-lg flex flex-col gap-md">
+            <div class="flex items-center justify-between gap-md">
+              <div class="flex items-center gap-md min-w-0">
+                <div class="w-11 h-11 rounded-full bg-light-surface-container-low text-light-on-surface flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-[22px]" aria-hidden="true">${icon}</span>
+                </div>
+                <div class="min-w-0">
+                  <h3 class="font-title text-title-sm text-light-on-surface truncate">${SakuStore.escapeHtml(w.name)}</h3>
+                  <div class="flex items-center gap-xs flex-wrap">
+                    <span class="font-body text-body-sm text-light-on-surface-variant">${SakuStore.escapeHtml(typeLabel)}</span>
+                    ${w.isArchived ? '<span class="ins-pill bg-light-surface-container-low text-light-on-surface-variant">Diarsipkan</span>' : ''}
+                  </div>
+                </div>
+              </div>
+              <p class="font-headline text-title-md ${balCls} tabular-nums shrink-0">${bal < 0 ? '-' : ''}${SakuStore.formatRupiah(Math.abs(bal))}</p>
+            </div>
+            <div class="flex items-center justify-between gap-sm pt-sm border-t border-light-outline-variant">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Saldo awal ${SakuStore.formatRupiah(w.initialBalance)}</span>
+              <div class="flex items-center gap-xs">
+                <button type="button" onclick="openWalletSheet('${w.id}')" class="tap-scale min-h-[36px] px-md rounded-full bg-light-surface-container-low text-light-on-surface font-label text-label-sm">Ubah</button>
+                <button type="button" onclick="archiveWallet('${w.id}')" class="tap-scale min-h-[36px] px-md rounded-full bg-light-surface-container-low text-light-on-surface font-label text-label-sm">${w.isArchived ? 'Aktifkan' : 'Arsipkan'}</button>
+                <button type="button" onclick="removeWallet('${w.id}')" aria-label="Hapus dompet ${SakuStore.escapeHtml(w.name)}" class="tap-scale w-[36px] h-[36px] rounded-full bg-light-surface-container-low text-light-error inline-flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+                </button>
+              </div>
+            </div>
+          </article>`;
+      }).join('');
+
+      // Transfer history
+      const trfSection = document.getElementById('transfers-section');
+      if (transfers.length > 0) {
+        trfSection.hidden = false;
+        const nameOf = id => { const w = wallets.find(x => x.id === id); return w ? w.name : 'Dompet'; };
+        document.getElementById('transfers-list').innerHTML = transfers.map(tr => `
+          <div class="p-lg flex items-center justify-between gap-md">
+            <div class="flex items-center gap-md min-w-0">
+              <div class="w-9 h-9 rounded-full bg-light-secondary-container text-light-on-secondary-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_horiz</span>
+              </div>
+              <div class="min-w-0">
+                <p class="font-title text-title-sm text-light-on-surface truncate">${SakuStore.escapeHtml(nameOf(tr.sourceWallet))} → ${SakuStore.escapeHtml(nameOf(tr.destinationWallet))}</p>
+                <p class="font-body text-body-sm text-light-on-surface-variant truncate">${SakuStore.formatDateLabel(tr.date)}${tr.note ? ' • ' + SakuStore.escapeHtml(tr.note) : ''}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-sm shrink-0">
+              <span class="font-title text-title-sm text-light-on-surface tabular-nums">${SakuStore.formatRupiah(tr.amount)}</span>
+              <button type="button" onclick="removeTransfer('${tr.id}')" aria-label="Hapus transfer" class="tap-scale w-8 h-8 rounded-full hover:bg-light-surface-container-low text-light-on-surface-variant inline-flex items-center justify-center">
+                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
+              </button>
+            </div>
+          </div>`).join('');
+      } else {
+        trfSection.hidden = true;
+      }
+    }
+
+    renderAll();
+  </script>
+</body></html>

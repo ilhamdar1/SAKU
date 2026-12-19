@@ -3,7 +3,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = 1;
+  const VERSION = 2;
   const AUTO_AT = 'saku_autobackup_at';
   const AUTO_COUNT = 'saku_autobackup_count';
 
@@ -53,6 +53,8 @@
       transactions: S.getTransactions(),
       budgets: S.getBudgets(),
       goals: S.getGoals(),
+      wallets: S.getWallets(),
+      transfers: S.getTransfers(),
       profile: S.getProfile(),
       onboarded: localStorage.getItem('saku_onboarded') === '1'
     };
@@ -68,7 +70,36 @@
   }
 
   // ---- validasi per record ----
+  const WALLET_TYPES = ['Cash', 'Bank', 'E-wallet', 'Savings', 'Other'];
+
   function normalize(d) {
+    const wallets = list(d.wallets, 'wallets').map(function (w, i) {
+      const no = i + 1;
+      if (!w || typeof w !== 'object') fail(`Dompet #${no} rusak.`);
+      if (!str(w.id)) fail(`Dompet #${no} tidak punya ID.`);
+      if (!str(w.name)) fail(`Dompet #${no} tanpa nama.`);
+      return {
+        id: w.id,
+        name: w.name.trim(),
+        type: WALLET_TYPES.indexOf(w.type) >= 0 ? w.type : 'Cash',
+        initialBalance: isNum(w.initialBalance) ? Math.max(0, Math.round(w.initialBalance)) : 0,
+        createdAt: isDate(w.createdAt) ? w.createdAt : '',
+        isArchived: !!w.isArchived
+      };
+    });
+    if (wallets.length === 0) {
+      wallets.push({
+        id: 'wal_default',
+        name: 'Dompet Utama',
+        type: 'Cash',
+        initialBalance: 0,
+        createdAt: '',
+        isArchived: false
+      });
+    }
+    const fallbackWallet = (wallets.find(function (w) { return !w.isArchived; }) || wallets[0]).id;
+    const walletIds = wallets.map(function (w) { return w.id; });
+
     const transactions = list(d.transactions, 'transactions').map(function (t, i) {
       const no = i + 1;
       if (!t || typeof t !== 'object') fail(`Transaksi #${no} rusak.`);
@@ -81,6 +112,7 @@
         type: t.type,
         amount: Math.round(t.amount),
         category: str(t.category) || 'Lainnya',
+        walletId: walletIds.indexOf(t.walletId) >= 0 ? t.walletId : fallbackWallet,
         date: t.date,
         time: str(t.time) || '00:00',
         note: str(t.note),
@@ -125,10 +157,30 @@
       theme: p.theme === 'dark' ? 'dark' : 'light'
     };
 
+    const transfers = list(d.transfers, 'transfers').map(function (t, i) {
+      const no = i + 1;
+      if (!t || typeof t !== 'object') fail(`Transfer #${no} rusak.`);
+      if (walletIds.indexOf(t.sourceWallet) < 0) fail(`Transfer #${no} dompet asalnya tidak dikenal.`);
+      if (walletIds.indexOf(t.destinationWallet) < 0) fail(`Transfer #${no} dompet tujuannya tidak dikenal.`);
+      if (t.sourceWallet === t.destinationWallet) fail(`Transfer #${no} dompet asal dan tujuan sama.`);
+      if (!isNum(t.amount) || t.amount <= 0) fail(`Transfer #${no} nominalnya tidak valid.`);
+      if (!isDate(t.date)) fail(`Transfer #${no} tanggalnya tidak valid.`);
+      return {
+        id: str(t.id) || 'trf_restore_' + no,
+        sourceWallet: t.sourceWallet,
+        destinationWallet: t.destinationWallet,
+        amount: Math.round(t.amount),
+        date: t.date,
+        note: str(t.note)
+      };
+    });
+
     return {
       transactions: transactions,
       budgets: budgets,
       goals: goals,
+      wallets: wallets,
+      transfers: transfers,
       profile: profile,
       onboarded: d.onboarded !== false
     };
@@ -136,7 +188,25 @@
 
   // ---- migrasi antar versi ----
   // Menambah struktur baru: isi MIGRATIONS[versiLama] = data => dataVersiBerikutnya.
-  const MIGRATIONS = {};
+  const MIGRATIONS = {
+    // v1 -> v2: satu dompet default, semua transaksi lama masuk ke dompet itu.
+    1: function (data) {
+      const out = Object.assign({}, data);
+      out.wallets = [{
+        id: 'wal_default',
+        name: 'Dompet Utama',
+        type: 'Cash',
+        initialBalance: 0,
+        createdAt: '',
+        isArchived: false
+      }];
+      out.transfers = [];
+      out.transactions = Array.isArray(data.transactions) ? data.transactions.map(function (t) {
+        return Object.assign({}, t, { walletId: 'wal_default' });
+      }) : data.transactions;
+      return out;
+    }
+  };
 
   function migrate(obj) {
     let v = obj.backupVersion;
@@ -176,6 +246,8 @@
       saku_transactions: JSON.stringify(data.transactions),
       saku_budgets: JSON.stringify(data.budgets),
       saku_goals: JSON.stringify(data.goals),
+      saku_wallets: JSON.stringify(data.wallets || []),
+      saku_transfers: JSON.stringify(data.transfers || []),
       saku_profile: JSON.stringify(data.profile),
       saku_onboarded: data.onboarded ? '1' : '0'
     };
@@ -207,7 +279,11 @@
 
   // ---- CSV ----
   function csv() {
-    const rows = [['Tanggal', 'Waktu', 'Jenis', 'Kategori', 'Nominal', 'Catatan']];
+    const rows = [['Tanggal', 'Waktu', 'Jenis', 'Kategori', 'Nominal', 'Catatan', 'Dompet']];
+    const walletNames = {};
+    global.SakuStore.getWallets().forEach(function (w) {
+      walletNames[w.id] = w.name;
+    });
     global.SakuStore.getTransactions().forEach(function (t) {
       rows.push([
         t.date,
@@ -215,7 +291,8 @@
         t.type === 'income' ? 'Pemasukan' : 'Pengeluaran',
         t.category,
         String(t.amount),
-        t.note || ''
+        t.note || '',
+        walletNames[t.walletId] || ''
       ]);
     });
     function cell(v) {

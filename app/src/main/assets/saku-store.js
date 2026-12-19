@@ -6,7 +6,9 @@
     TX: 'saku_transactions',
     BUDGETS: 'saku_budgets',
     GOALS: 'saku_goals',
-    PROFILE: 'saku_profile'
+    PROFILE: 'saku_profile',
+    WALLETS: 'saku_wallets',
+    TRANSFERS: 'saku_transfers'
   };
 
   const CATEGORY_META = {
@@ -128,6 +130,7 @@
       type: tx.type === 'income' ? 'income' : 'expense',
       amount: Math.max(0, parseInt(tx.amount, 10) || 0),
       category: tx.category || 'Lainnya',
+      walletId: tx.walletId || defaultWalletId(),
       date: tx.date || getTodayISO(),
       time: tx.time || getNowTime(),
       note: (tx.note || '').trim(),
@@ -148,6 +151,7 @@
       type: tx.type === 'income' ? 'income' : 'expense',
       amount: Math.max(0, parseInt(tx.amount, 10) || 0),
       category: tx.category || 'Lainnya',
+      walletId: tx.walletId || list[idx].walletId || defaultWalletId(),
       date: tx.date || list[idx].date,
       time: tx.time || list[idx].time,
       note: (tx.note || '').trim(),
@@ -241,6 +245,125 @@
     writeJSON(KEYS.GOALS, list);
   }
 
+  // Wallets
+  const WALLET_TYPES = ['Cash', 'Bank', 'E-wallet', 'Savings', 'Other'];
+
+  function normalizeWallet(w) {
+    return {
+      id: w.id,
+      name: String(w.name || 'Dompet').trim() || 'Dompet',
+      type: WALLET_TYPES.indexOf(w.type) >= 0 ? w.type : 'Cash',
+      initialBalance: Math.max(0, parseInt(w.initialBalance, 10) || 0),
+      createdAt: w.createdAt || getTodayISO(),
+      isArchived: !!w.isArchived
+    };
+  }
+
+  // Creates the default wallet on first use and backfills walletId on legacy transactions.
+  function migrateWallets() {
+    let list = readJSON(KEYS.WALLETS, null);
+    if (!Array.isArray(list) || list.length === 0) {
+      list = [normalizeWallet({
+        id: 'wal_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+        name: 'Dompet Utama',
+        type: 'Cash',
+        initialBalance: 0
+      })];
+      writeJSON(KEYS.WALLETS, list);
+    }
+    const fallback = (list.find(w => !w.isArchived) || list[0]).id;
+    const txs = getTransactions();
+    let changed = false;
+    txs.forEach(t => {
+      if (!t.walletId || !list.some(w => w.id === t.walletId)) {
+        t.walletId = fallback;
+        changed = true;
+      }
+    });
+    if (changed) saveTransactions(txs);
+    return list;
+  }
+
+  function getWallets(includeArchived) {
+    const list = migrateWallets();
+    return includeArchived === false ? list.filter(w => !w.isArchived) : list;
+  }
+
+  function getWallet(id) {
+    return getWallets().find(w => w.id === id) || null;
+  }
+
+  function defaultWalletId() {
+    const list = getWallets();
+    return (list.find(w => !w.isArchived) || list[0]).id;
+  }
+
+  function saveWallet(wallet) {
+    const list = migrateWallets();
+    const clean = normalizeWallet(wallet);
+    if (wallet.id) {
+      const idx = list.findIndex(w => w.id === wallet.id);
+      if (idx >= 0) {
+        clean.isArchived = list[idx].isArchived;
+        clean.createdAt = list[idx].createdAt;
+        list[idx] = clean;
+        writeJSON(KEYS.WALLETS, list);
+        return clean;
+      }
+    }
+    clean.id = 'wal_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+    list.push(clean);
+    writeJSON(KEYS.WALLETS, list);
+    return clean;
+  }
+
+  function archiveWallet(id, archived) {
+    const list = migrateWallets();
+    const idx = list.findIndex(w => w.id === id);
+    if (idx === -1) return null;
+    if (archived && !list[idx].isArchived && list.filter(w => !w.isArchived).length <= 1) return null;
+    list[idx].isArchived = !!archived;
+    writeJSON(KEYS.WALLETS, list);
+    return list[idx];
+  }
+
+  // A wallet with transactions or transfers is archived instead of deleted, so history stays valid.
+  function deleteWallet(id) {
+    const list = migrateWallets();
+    if (list.filter(w => w.id !== id).length === 0) return { ok: false, reason: 'Minimal satu dompet harus ada.' };
+    const used = getTransactions().some(t => t.walletId === id) ||
+      getTransfers().some(t => t.sourceWallet === id || t.destinationWallet === id);
+    if (used) return { ok: false, reason: 'Dompet masih punya transaksi. Arsipkan saja.' };
+    writeJSON(KEYS.WALLETS, list.filter(w => w.id !== id));
+    return { ok: true };
+  }
+
+  // Transfers: one record, balances are derived, so both sides can never drift apart.
+  function getTransfers() {
+    const list = readJSON(KEYS.TRANSFERS, []);
+    return Array.isArray(list) ? list : [];
+  }
+
+  function addTransfer(transfer) {
+    const list = getTransfers();
+    const item = {
+      id: 'trf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+      sourceWallet: transfer.sourceWallet,
+      destinationWallet: transfer.destinationWallet,
+      amount: Math.max(0, parseInt(transfer.amount, 10) || 0),
+      date: transfer.date || getTodayISO(),
+      note: (transfer.note || '').trim()
+    };
+    list.push(item);
+    list.sort((a, b) => b.date.localeCompare(a.date));
+    writeJSON(KEYS.TRANSFERS, list);
+    return item;
+  }
+
+  function deleteTransfer(id) {
+    writeJSON(KEYS.TRANSFERS, getTransfers().filter(t => t.id !== id));
+  }
+
   // Profile & Preferences
   function getProfile() {
     return readJSON(KEYS.PROFILE, {
@@ -272,6 +395,9 @@
     localStorage.removeItem(KEYS.BUDGETS);
     localStorage.removeItem(KEYS.GOALS);
     localStorage.removeItem(KEYS.PROFILE);
+    localStorage.removeItem(KEYS.WALLETS);
+    localStorage.removeItem(KEYS.TRANSFERS);
+    localStorage.removeItem(KEYS.ONBOARDED);
   }
 
   function updateStatusClock() {
@@ -340,6 +466,15 @@
     saveGoal,
     addGoalDeposit,
     deleteGoal,
+    WALLET_TYPES,
+    getWallets,
+    getWallet,
+    saveWallet,
+    archiveWallet,
+    deleteWallet,
+    getTransfers,
+    addTransfer,
+    deleteTransfer,
     getProfile,
     saveProfile,
     applyTheme,

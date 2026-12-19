@@ -20,6 +20,7 @@ Cara install:
 - Onboarding singkat, lalu dashboard saldo, pemasukan/pengeluaran bulan ini, dan transaksi terakhir
 - Tambah transaksi dengan keypad nominal (atau ketik langsung) + kategori + catatan + foto struk
 - Riwayat transaksi, filter, pencarian, dan detail transaksi (edit/hapus)
+- **Multi Dompet**: kelola banyak dompet (Tunai, Bank, E-wallet, Tabungan, Lainnya) dengan saldo awal, arsipkan/hapus, transfer antar dompet (tidak mengubah total kekayaan), distribusi saldo, dompet teraktif, dan riwayat transfer. Saldo selalu dihitung dari transaksi + transfer, bukan disimpan.
 - Laporan keuangan: ringkasan pemasukan/pengeluaran dan grafik per kategori
 - **Financial Insights** (di halaman Laporan): analisis pengeluaran per kategori, perbandingan bulan ini vs bulan lalu (tanpa pembagian nol), rata-rata harian (per hari kalender & per hari aktif), dan estimasi akhir bulan yang diberi label "Estimasi"
 - Anggaran per kategori dengan progress bar
@@ -41,10 +42,10 @@ app/src/main/
 ├── java/com/rais/saku/MainActivity.java   # host WebView, back handler, bridge SAF backup
 ├── AndroidManifest.xml
 └── assets/
-    ├── 01-onboarding/ … 11-dark-mode-dashboard/   # 9 halaman app
+    ├── 01-onboarding/ … 12-wallets/   # 10 halaman app
     ├── saku-store.js        # state, localStorage, tema, transaksi
     ├── saku-backup.js       # backup JSON, validasi, restore atomik, CSV, enkripsi
-    ├── js/core/             # engine murni (tanpa DOM/storage): analytics, forecast
+    ├── js/core/             # engine murni (tanpa DOM/storage): analytics, forecast, wallet
     ├── js/services/         # perekat engine ke SakuStore (read-only)
     ├── js/ui/               # render Financial Insights
     ├── saku-ui.css          # komponen + palet terang & gelap
@@ -72,6 +73,7 @@ Buka juga bisa langsung lewat Android Studio: **File → Open** → pilih folder
 - Back button ditangani di `MainActivity` (`web.canGoBack()` → `web.goBack()`), dengan `android:enableOnBackInvokedCallback="false"` agar tetap jalan di Android versi baru.
 - Mode gelap dibuat dengan remap token warna di `saku-ui.css` (bukan halaman terpisah), ikut palet desain Material 3.
 - Request file (foto struk) memakai file chooser bawaan Android lewat `WebChromeClient`.
-- File backup JSON berformat `{ app: "SAKU", backupVersion: 1, createdAt, data }`. Versi lama dimigrasikan di `saku-backup.js` (`MIGRATIONS`), versi lebih baru ditolak dengan pesan jelas.
+- File backup JSON berformat `{ app: "SAKU", backupVersion: 2, createdAt, data }`. Versi lama dimigrasikan di `saku-backup.js` (`MIGRATIONS`), versi lebih baru ditolak dengan pesan jelas. Backup v1 otomatis mendapat dompet default "Dompet Utama" dan transaksi lama dipetakan ke dompet itu; backup juga membawa data dompet & transfer, CSV menambah kolom Dompet.
 - Restore bersifat atomik: semua data ditulis dulu ke memori, dibaca ulang untuk verifikasi, dan dikembalikan ke kondisi lama jika ada yang gagal. Sebelum restore, kondisi sekarang otomatis di-snapshot ke backup otomatis.
-- Financial Insights dihitung murni di JavaScript lokal dari transaksi pengeluaran (pemasukan diabaikan). Engine di `js/core/` tidak menyentuh DOM/storage dan bisa diuji di Node: `node tests/phase2-insights.test.js`. Perbandingan bulanan memakai rumus `(sekarang − lalu) / lalu × 100%`; jika bulan lalu tidak punya pengeluaran, persentase tidak dihitung dan UI menampilkan "Data pembanding tidak tersedia". Estimasi akhir bulan = `rata-rata pengeluaran harian × jumlah hari` dan selalu berlabel estimasi (menjadi final saat bulan sudah berakhir).
+- Financial Insights dihitung murni di JavaScript lokal dari transaksi pengeluaran (pemasukan diabaikan). Engine di `js/core/` tidak menyentuh DOM/storage dan bisa diuji di Node: `node tests/phase2-insights.test.js` dan `node tests/phase3-wallet.test.js`. Perbandingan bulanan memakai rumus `(sekarang − lalu) / lalu × 100%`; jika bulan lalu tidak punya pengeluaran, persentase tidak dihitung dan UI menampilkan "Data pembanding tidak tersedia". Estimasi akhir bulan = `rata-rata pengeluaran harian × jumlah hari` dan selalu berlabel estimasi (menjadi final saat bulan sudah berakhir).
+- Saldo dompet = saldo awal + pemasukan − pengeluaran + transfer masuk − transfer keluar (dihitung ulang dari ledger). Dompet yang punya transaksi tidak bisa dihapus, hanya diarsipkan; dompet yang diarsipkan tetap muncul di riwayat lama tapi tidak bisa dipakai transaksi/transfer baru. Minimal satu dompet aktif harus ada.

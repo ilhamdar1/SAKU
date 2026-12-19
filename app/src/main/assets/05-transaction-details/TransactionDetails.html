@@ -45,6 +45,10 @@
         <span id="det-cat" data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">-</span>
       </div>
       <div class="p-lg flex items-center justify-between gap-md">
+        <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Dompet</span>
+        <span id="det-wallet" data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface">-</span>
+      </div>
+      <div class="p-lg flex items-center justify-between gap-md">
         <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Tanggal &amp; Waktu</span>
         <span id="det-datetime" data-design-text-token="title-sm" class="font-title text-title-sm text-light-on-surface tabular-nums">-</span>
       </div>
@@ -136,6 +140,8 @@
       typeEl.className = 'font-title text-title-sm ' + (isInc ? 'text-light-secondary' : 'text-light-error');
 
       document.getElementById('det-cat').textContent = tx.category;
+      const txWallet = SakuStore.getWallet(tx.walletId);
+      document.getElementById('det-wallet').textContent = txWallet ? txWallet.name + (txWallet.isArchived ? ' (diarsipkan)' : '') : '-';
       document.getElementById('det-datetime').textContent = `${SakuStore.formatDateLabel(tx.date)}, ${tx.time || '-'}`;
       document.getElementById('det-note').textContent = tx.note || 'Tidak ada catatan.';
 

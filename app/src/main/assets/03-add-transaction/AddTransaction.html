@@ -32,6 +32,13 @@
       </button>
     </div>
 
+    <!-- Wallet Selector -->
+    <section class="flex flex-col gap-xs">
+      <label for="tx-wallet" class="font-label text-label-md text-light-on-surface-variant">Dompet</label>
+      <select id="tx-wallet" class="saku-select min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface focus:border-light-primary"></select>
+      <p id="wallet-error" hidden role="alert" class="font-body text-body-sm text-light-error">Pilih dompet aktif.</p>
+    </section>
+
     <!-- Amount Input Display -->
     <section class="bg-light-surface border border-light-outline-variant rounded-xl p-lg flex flex-col gap-xs">
       <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Nominal</span>
@@ -197,6 +204,20 @@
     document.getElementById('tx-date').value = SakuStore.getTodayISO();
     document.getElementById('tx-time').value = SakuStore.getNowTime();
 
+    // Active wallets only; archived ones can't receive new transactions.
+    const walletSelect = document.getElementById('tx-wallet');
+    const activeWallets = SakuStore.getWallets(false);
+    activeWallets.forEach(w => {
+      const opt = document.createElement('option');
+      opt.value = w.id;
+      opt.textContent = w.name + ' · ' + w.type;
+      walletSelect.appendChild(opt);
+    });
+    walletSelect.value = activeWallets.length ? activeWallets[0].id : '';
+    walletSelect.addEventListener('change', () => {
+      document.getElementById('wallet-error').hidden = true;
+    });
+
     function formatRupiahNum(numStr) {
       if (!numStr) return '';
       return parseInt(numStr, 10).toLocaleString('id-ID');
@@ -307,12 +328,18 @@
         document.getElementById('cat-error').hidden = false;
         valid = false;
       }
+      const walletId = walletSelect.value;
+      if (!activeWallets.some(w => w.id === walletId)) {
+        document.getElementById('wallet-error').hidden = false;
+        valid = false;
+      }
       if (!valid) return;
 
       const payload = {
         type: txType,
         amount: parseInt(rawAmount, 10),
         category: selectedCat,
+        walletId: walletId,
         date: document.getElementById('tx-date').value || SakuStore.getTodayISO(),
         time: document.getElementById('tx-time').value || SakuStore.getNowTime(),
         note: document.getElementById('tx-note').value,
@@ -345,6 +372,16 @@
         document.getElementById('tx-date').value = existing.date;
         document.getElementById('tx-time').value = existing.time;
         document.getElementById('tx-note').value = existing.note || '';
+        if (activeWallets.some(w => w.id === existing.walletId)) {
+          walletSelect.value = existing.walletId;
+        } else {
+          const archived = SakuStore.getWallet(existing.walletId);
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = (archived ? archived.name : 'Dompet') + ' (diarsipkan) — pilih dompet aktif';
+          walletSelect.insertBefore(opt, walletSelect.firstChild);
+          walletSelect.value = '';
+        }
         if (existing.receiptDataUrl) {
           receiptDataUrl = existing.receiptDataUrl;
           document.getElementById('receipt-label').textContent = 'Terlampir';
