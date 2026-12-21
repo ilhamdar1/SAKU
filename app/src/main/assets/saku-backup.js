@@ -3,7 +3,7 @@
 (function (global) {
   'use strict';
 
-  const VERSION = 3;
+  const VERSION = 4;
   const AUTO_AT = 'saku_autobackup_at';
   const AUTO_COUNT = 'saku_autobackup_count';
 
@@ -126,17 +126,41 @@
       return item;
     });
 
+    const BUDGET_PERIODS = ['monthly', 'yearly'];
     const budgets = list(d.budgets, 'budgets').map(function (b, i) {
       const no = i + 1;
       if (!b || typeof b !== 'object') fail(`Anggaran #${no} rusak.`);
-      if (!str(b.category)) fail(`Anggaran #${no} tanpa kategori.`);
-      if (!isNum(b.limit) || b.limit < 0) fail(`Anggaran #${no} limitnya tidak valid.`);
-      if (!isMonth(b.month)) fail(`Anggaran #${no} bulannya tidak valid.`);
+      if (!str(b.categoryId)) fail(`Anggaran #${no} tanpa kategori.`);
+      if (!isNum(b.amount) || b.amount <= 0) fail(`Anggaran #${no} nominalnya tidak valid.`);
+      if (BUDGET_PERIODS.indexOf(b.period) < 0) fail(`Anggaran #${no} periodenya tidak dikenal.`);
+      if (!isDate(b.startDate)) fail(`Anggaran #${no} tanggal mulainya tidak valid.`);
+      if (b.endDate && (!isDate(b.endDate) || b.endDate < b.startDate)) fail(`Anggaran #${no} tanggal akhirnya tidak valid.`);
+      const thresholds = Array.isArray(b.thresholds) && b.thresholds.length
+        ? b.thresholds
+        : [50, 80, 100, 110];
+      if (thresholds.some(function (v) { return !isNum(v) || v <= 0 || v > 1000; })) {
+        fail(`Ambang peringatan anggaran #${no} tidak valid.`);
+      }
+      const notified = {};
+      if (b.notified && typeof b.notified === 'object' && !Array.isArray(b.notified)) {
+        Object.keys(b.notified).forEach(function (m) {
+          if (!isMonth(m) || !Array.isArray(b.notified[m])) return;
+          const vals = b.notified[m].filter(isNum).map(function (v) { return Math.round(v); });
+          if (vals.length) notified[m] = Array.from(new Set(vals)).sort(function (x, y) { return x - y; });
+        });
+      }
       return {
         id: str(b.id) || 'bdg_restore_' + no,
-        category: b.category,
-        limit: Math.round(b.limit),
-        month: b.month
+        categoryId: b.categoryId,
+        amount: Math.round(b.amount),
+        period: b.period,
+        startDate: b.startDate,
+        endDate: isDate(b.endDate) ? b.endDate : '',
+        rollover: !!b.rollover,
+        thresholds: Array.from(new Set(thresholds.map(function (v) { return Math.round(v); })))
+          .sort(function (x, y) { return x - y; }),
+        notified: notified,
+        createdAt: isDate(b.createdAt) ? b.createdAt : ''
       };
     });
 
@@ -246,6 +270,30 @@
     // v2 -> v3: recurring rules collection is new; old backups simply have none.
     2: function (data) {
       return Object.assign({}, data, { recurring: [] });
+    },
+    // v3 -> v4: budgets become full records (id, categoryId, period, dates,
+    // rollover, thresholds). Legacy {category, limit, month} is converted here.
+    3: function (data) {
+      const out = Object.assign({}, data);
+      out.budgets = (Array.isArray(data.budgets) ? data.budgets : []).map(function (b, i) {
+        if (!b || typeof b !== 'object' || !isMonth(b.month)) return b; // normalize rejects it
+        const y = parseInt(b.month.slice(0, 4), 10);
+        const m = parseInt(b.month.slice(5, 7), 10);
+        const last = String(new Date(Date.UTC(y, m, 0)).getUTCDate()).padStart(2, '0');
+        return {
+          id: str(b.id) || 'bdg_restore_' + (i + 1),
+          categoryId: str(b.categoryId) || str(b.category),
+          amount: b.amount !== undefined ? b.amount : b.limit,
+          period: 'monthly',
+          startDate: b.month + '-01',
+          endDate: b.month + '-' + last,
+          rollover: false,
+          thresholds: [50, 80, 100, 110],
+          notified: {},
+          createdAt: ''
+        };
+      });
+      return out;
     }
   };
 

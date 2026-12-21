@@ -136,7 +136,7 @@ test('backup rejects a newer version and unknown wallets in transfers', () => {
 
 test('build and csv carry wallet info', () => {
   const built = Backup.build();
-  assert.strictEqual(built.backupVersion, 3);
+  assert.strictEqual(built.backupVersion, 4);
   assert.ok(Array.isArray(built.data.wallets));
   assert.ok(Array.isArray(built.data.transfers));
   const lines = Backup.csv().replace(/\s+$/, '').split('\r\n');

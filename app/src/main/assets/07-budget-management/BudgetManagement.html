@@ -6,10 +6,47 @@
   <link rel="stylesheet" href="../saku-fonts.css">
   <link rel="stylesheet" href="../saku-ui.css">
   <script src="../saku-store.js"></script>
-  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
+  <script src="../saku-backup.js"></script>
+  <script src="../js/core/budget-engine.js"></script>
+  <style>
+    .material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }
+    [hidden] { display: none !important; }
+    .bdg-scroll { max-height: 92vh; overflow-y: auto; }
+    .bdg-icon-btn { width: 36px; height: 36px; }
+    .bdg-chart { display: flex; align-items: flex-end; gap: 8px; height: 116px; }
+    .bdg-col { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; }
+    .bdg-bars { display: flex; align-items: flex-end; justify-content: center; gap: 3px; height: 88px; width: 100%; }
+    .bdg-bar { width: 40%; max-width: 14px; min-height: 2px; border-radius: 4px 4px 0 0; background: #CBD5E1; }
+    .bdg-bar-spent { background: #2563EB; }
+    .bdg-bar-spent.is-warn { background: #D97706; }
+    .bdg-bar-spent.is-over { background: #DC2626; }
+    .bdg-col-label { font-size: 11px; line-height: 14px; color: #64748B; }
+    .bdg-col-label.is-active { color: #1E293B; font-weight: 700; }
+    .bdg-dot { width: 8px; height: 8px; border-radius: 9999px; display: inline-block; }
+    .bdg-dot-budget { background: #CBD5E1; }
+    .bdg-dot-spent { background: #2563EB; }
+    .bdg-cmp-line { height: 6px; width: 100%; border-radius: 9999px; background: #E2E8F0; overflow: hidden; }
+    .bdg-cmp-fill { height: 100%; border-radius: 9999px; }
+    .bdg-cmp-budget { background: #94A3B8; }
+    .bdg-cmp-spent { background: #2563EB; }
+    .bdg-cmp-spent.is-warn { background: #D97706; }
+    .bdg-cmp-spent.is-over { background: #DC2626; }
+    html.dark .bdg-bar { background: #475569; }
+    html.dark .bdg-bar-spent { background: #60A5FA; }
+    html.dark .bdg-bar-spent.is-warn { background: #FBBF24; }
+    html.dark .bdg-bar-spent.is-over { background: #F87171; }
+    html.dark .bdg-col-label { color: #94A3B8; }
+    html.dark .bdg-col-label.is-active { color: #E2E8F0; }
+    html.dark .bdg-dot-budget { background: #475569; }
+    html.dark .bdg-dot-spent { background: #60A5FA; }
+    html.dark .bdg-cmp-line { background: #334155; }
+    html.dark .bdg-cmp-budget { background: #64748B; }
+    html.dark .bdg-cmp-spent { background: #60A5FA; }
+    html.dark .bdg-cmp-spent.is-warn { background: #FBBF24; }
+    html.dark .bdg-cmp-spent.is-over { background: #F87171; }
+  </style>
 </head>
 <body class="bg-light-background text-light-on-background font-body min-h-[884px] flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
-
 
   <!-- Contextual Top App Bar -->
   <header class="px-page-margin py-sm flex items-center justify-between anim-enter">
@@ -17,30 +54,39 @@
       <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_back</span>
     </a>
     <h1 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Anggaran</h1>
-    <div class="w-[48px]"></div>
+    <button type="button" onclick="openBudgetSheet()" aria-label="Tambah anggaran" class="tap-scale w-[48px] h-[48px] rounded-full bg-light-primary text-light-on-primary inline-flex items-center justify-center">
+      <span class="material-symbols-outlined text-[22px]" aria-hidden="true">add</span>
+    </button>
   </header>
 
   <main class="flex-1 px-page-margin pb-xl flex flex-col gap-section-gap">
 
     <!-- Period Selector & Add Button -->
     <div class="flex items-center justify-between gap-sm anim-enter anim-delay-1">
-      <select id="budget-month-select" onchange="renderBudgets()" aria-label="Pilih periode anggaran" class="min-h-[44px] px-md rounded-full bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface"></select>
+      <select id="budget-month-select" onchange="renderBudgets()" aria-label="Pilih bulan anggaran" style="min-width:168px; padding-right:36px;" class="min-h-[44px] px-md rounded-full bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface"></select>
       <button type="button" onclick="openBudgetSheet()" class="tap-scale min-h-[44px] px-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center gap-xs">
         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
         <span data-design-text-token="label-md">Tambah Budget</span>
       </button>
     </div>
 
+    <!-- Pending threshold alert -->
+    <section id="bdg-alert" hidden role="status" aria-label="Peringatan anggaran" class="anim-enter bg-light-surface border border-expense-red rounded-lg p-md flex items-start gap-sm">
+      <span class="material-symbols-outlined text-[20px] text-light-error shrink-0" aria-hidden="true">notifications_active</span>
+      <p id="bdg-alert-text" class="font-body text-body-sm text-light-on-surface"></p>
+    </section>
+
     <!-- Budget Content -->
     <div id="budget-content" hidden class="flex flex-col gap-section-gap anim-enter anim-delay-2">
-      <!-- Overall Monthly Budget Card -->
+      <!-- Overall Budget Card -->
       <section class="bg-light-surface border border-light-outline-variant rounded-xl p-lg flex flex-col gap-md">
-        <div class="flex items-center justify-between">
-          <div>
-            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Total Budget Bulanan</span>
+        <div class="flex items-center justify-between gap-sm">
+          <div class="min-w-0">
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Total Anggaran</span>
             <p id="bdg-total-limit" data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface tabular-nums">Rp0</p>
+            <p id="bdg-rollover-note" hidden class="font-body text-body-sm text-light-secondary tabular-nums"></p>
           </div>
-          <span id="bdg-total-pct" data-design-text-token="title-md" class="font-headline text-title-md text-light-primary tabular-nums">0%</span>
+          <span id="bdg-total-pct" data-design-text-token="title-md" class="font-headline text-title-md text-light-primary tabular-nums shrink-0">0%</span>
         </div>
         <div class="w-full h-2.5 rounded-full bg-light-surface-container-low overflow-hidden">
           <div id="bdg-total-bar" class="h-full bg-light-primary rounded-full progress-animated" style="width: 0%"></div>
@@ -55,12 +101,38 @@
             <p id="bdg-total-rem" data-design-text-token="title-sm" class="font-title text-title-sm text-light-secondary tabular-nums">Rp0</p>
           </div>
         </div>
+        <div id="bdg-overrun" hidden class="flex items-center gap-sm p-md rounded-lg bg-light-surface-container-low"></div>
       </section>
 
       <!-- Category Budget Cards -->
       <section class="flex flex-col gap-md">
         <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Anggaran per Kategori</h2>
         <div id="budget-cards" class="flex flex-col gap-md"></div>
+      </section>
+
+      <!-- Budget vs Actual this month -->
+      <section class="bg-light-surface border border-light-outline-variant rounded-xl p-lg flex flex-col gap-md" aria-label="Perbandingan Anggaran dan Aktual">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Anggaran vs Aktual</h2>
+          <span class="inline-flex items-center gap-lg font-body text-body-sm text-light-on-surface-variant">
+            <span class="inline-flex items-center gap-xs"><span class="bdg-dot bdg-dot-budget"></span>Anggaran</span>
+            <span class="inline-flex items-center gap-xs"><span class="bdg-dot bdg-dot-spent"></span>Aktual</span>
+          </span>
+        </div>
+        <div id="bdg-compare" class="flex flex-col gap-md"></div>
+      </section>
+
+      <!-- 6-month history -->
+      <section class="bg-light-surface border border-light-outline-variant rounded-xl p-lg flex flex-col gap-md" aria-label="Riwayat Anggaran 6 Bulan">
+        <div class="flex items-center justify-between gap-sm">
+          <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Tren 6 Bulan</h2>
+          <span class="inline-flex items-center gap-lg font-body text-body-sm text-light-on-surface-variant">
+            <span class="inline-flex items-center gap-xs"><span class="bdg-dot bdg-dot-budget"></span>Anggaran</span>
+            <span class="inline-flex items-center gap-xs"><span class="bdg-dot bdg-dot-spent"></span>Aktual</span>
+          </span>
+        </div>
+        <div id="bdg-history" class="bdg-chart"></div>
+        <p id="bdg-trend" class="font-body text-body-sm text-light-on-surface-variant"></p>
       </section>
     </div>
 
@@ -71,47 +143,95 @@
       </div>
       <div class="flex flex-col gap-xs">
         <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Belum ada anggaran</h2>
-        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Atur batas pengeluaran bulanan agar keuangan tetap terkendali.</p>
+        <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Atur batas pengeluaran agar keuangan tetap terkendali.</p>
       </div>
       <button type="button" onclick="openBudgetSheet()" class="tap-scale min-h-[48px] px-xl rounded bg-light-primary text-light-on-primary font-label text-label-lg">
         <span data-design-text-token="label-lg">Buat Anggaran Pertama</span>
       </button>
     </section>
 
+    <!-- Recommendation (suggestion only) -->
+    <section id="bdg-rec-section" hidden class="flex flex-col gap-md anim-enter anim-delay-3" aria-label="Saran Anggaran">
+      <div class="flex flex-col gap-xs">
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Saran Anggaran</h2>
+        <p class="font-body text-body-sm text-light-on-surface-variant">Dari rata-rata pengeluaran 3 bulan sebelumnya. Hanya saran, berlaku jika Anda terapkan.</p>
+      </div>
+      <div id="bdg-rec-list" class="flex flex-col gap-md"></div>
+    </section>
+
   </main>
 
-  <!-- Add Budget Bottom Sheet -->
+  <!-- Budget Form Sheet -->
   <div id="budget-sheet" hidden class="anim-backdrop fixed inset-0 z-50 bg-light-on-surface/40 flex items-end justify-center">
-    <div class="anim-sheet w-full max-w-md bg-light-surface rounded-t-2xl p-xl flex flex-col gap-lg">
+    <div class="anim-sheet bdg-scroll w-full max-w-md bg-light-surface rounded-t-2xl p-xl flex flex-col gap-md">
       <div class="flex items-center justify-between">
-        <h2 data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Tambah Anggaran</h2>
+        <h2 id="bdg-sheet-title" data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Tambah Anggaran</h2>
         <button type="button" onclick="closeBudgetSheet()" aria-label="Tutup" class="tap-scale w-10 h-10 rounded-full hover:bg-light-surface-container-low inline-flex items-center justify-center">
           <span class="material-symbols-outlined text-[20px]">close</span>
         </button>
       </div>
+      <input id="bdg-id" type="hidden" value="">
+
       <label class="flex flex-col gap-xs">
         <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Kategori</span>
-        <select id="bdg-cat-input" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
-          <option value="Makanan">Makanan</option>
-          <option value="Transportasi">Transportasi</option>
-          <option value="Belanja">Belanja</option>
-          <option value="Pendidikan">Pendidikan</option>
-          <option value="Hiburan">Hiburan</option>
-          <option value="Kesehatan">Kesehatan</option>
-          <option value="Tagihan">Tagihan</option>
-          <option value="Kebutuhan Pribadi">Kebutuhan Pribadi</option>
-          <option value="Lainnya">Lainnya</option>
-        </select>
+        <select id="bdg-cat-input" onchange="updateSheetRecHint()" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface"></select>
       </label>
+
+      <div id="bdg-rec-hint" hidden class="flex items-center justify-between gap-md p-md rounded-lg bg-light-surface-container-low">
+        <span id="bdg-rec-hint-text" class="font-body text-body-sm text-light-on-surface-variant"></span>
+        <button id="bdg-rec-apply" type="button" hidden onclick="applySheetRec()" class="tap-scale shrink-0 min-h-[36px] px-md rounded-full bg-light-primary text-light-on-primary font-label text-label-md">Pakai</button>
+      </div>
+
+      <div class="grid grid-cols-2 gap-md">
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Nominal (Rp)</span>
+          <input id="bdg-limit-input" type="number" min="1" inputmode="numeric" placeholder="500000" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface">
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Periode</span>
+          <select id="bdg-period-input" onchange="onBudgetPeriodChange()" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface">
+            <option value="monthly">Bulanan</option>
+            <option value="yearly">Tahunan</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="grid grid-cols-2 gap-md">
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Mulai</span>
+          <input id="bdg-start-input" type="date" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface">
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Berakhir (opsional)</span>
+          <input id="bdg-end-input" type="date" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface">
+        </label>
+      </div>
+
+      <label id="bdg-rollover-row" class="flex items-start gap-md p-md rounded-lg bg-light-surface-container-low">
+        <input id="bdg-rollover-input" type="checkbox" style="accent-color:#2563EB" class="mt-xs w-5 h-5">
+        <span class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Bawa sisa ke bulan berikutnya (rollover)</span>
+          <span class="font-body text-body-sm text-light-on-surface-variant">Sisa anggaran bulan ini otomatis menambah anggaran bulan depan. Dihitung tanpa mengubah nominal dasar.</span>
+        </span>
+      </label>
+
       <label class="flex flex-col gap-xs">
-        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Batas Bulanan (Rp)</span>
-        <input id="bdg-limit-input" type="number" min="1" placeholder="500000" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Ambang Peringatan (%)</span>
+        <input id="bdg-thresholds-input" type="text" inputmode="numeric" placeholder="50, 80, 100, 110" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md text-light-on-surface">
+        <span class="font-body text-body-sm text-light-on-surface-variant">Pisahkan dengan koma. Peringatan muncul sekali per ambang setiap bulan.</span>
       </label>
-      <p id="bdg-error" hidden class="font-body text-body-sm text-light-error">Masukkan nominal batas anggaran lebih dari Rp0.</p>
+
+      <p id="bdg-error" hidden role="alert" class="font-body text-body-sm text-light-error"></p>
       <button type="button" onclick="saveBudgetForm()" class="tap-scale w-full min-h-[48px] rounded bg-light-primary text-light-on-primary font-label text-label-lg">
         <span data-design-text-token="label-lg">Simpan Anggaran</span>
       </button>
     </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="bdg-toast" hidden role="status" class="anim-pop fixed bottom-[96px] left-page-margin right-page-margin z-40 bg-light-on-surface text-light-surface rounded-lg px-lg py-md flex items-center justify-between gap-md shadow-lg">
+    <span id="bdg-toast-msg" class="font-body text-body-sm"></span>
+    <button type="button" onclick="document.getElementById('bdg-toast').hidden = true" class="font-label text-label-md text-emerald-green">Tutup</button>
   </div>
 
   <!-- Android System Indicator -->
@@ -121,13 +241,33 @@
 
   <script>
     SakuStore.initCommonUI();
+    SakuBackup.auto();
+
+    const Engine = SakuBudgetEngine;
+    const EXPENSE_CATS = ['Makanan', 'Transportasi', 'Belanja', 'Pendidikan', 'Hiburan', 'Kesehatan', 'Tagihan', 'Kebutuhan Pribadi', 'Lainnya'];
+    const SHORT_MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+
+    let toastTimer = null;
+    function showToast(msg) {
+      document.getElementById('bdg-toast-msg').textContent = msg;
+      document.getElementById('bdg-toast').hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { document.getElementById('bdg-toast').hidden = true; }, 3200);
+    }
+
+    function selectedMonth() {
+      return document.getElementById('budget-month-select').value || SakuStore.getCurrentMonth();
+    }
+
+    function defaultStart(month, period) {
+      return period === 'yearly' ? month.slice(0, 4) + '-01-01' : month + '-01';
+    }
 
     function populateMonths() {
       const sel = document.getElementById('budget-month-select');
-      const now = new Date();
-      for (let i = 0; i < 6; i++) {
-        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        const ym = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      const now = SakuStore.getCurrentMonth();
+      for (let i = 0; i < 12; i++) {
+        const ym = Engine.shiftMonth(now, -i);
         const opt = document.createElement('option');
         opt.value = ym;
         opt.textContent = SakuStore.formatMonthLabel(ym);
@@ -135,9 +275,37 @@
       }
     }
 
-    function openBudgetSheet() {
+    function populateCategories() {
+      const sel = document.getElementById('bdg-cat-input');
+      sel.innerHTML = EXPENSE_CATS.map(c => `<option value="${c}">${c}</option>`).join('');
+    }
+
+    function setCategory(cat) {
+      const sel = document.getElementById('bdg-cat-input');
+      if (!Array.from(sel.options).some(o => o.value === cat)) {
+        const opt = document.createElement('option');
+        opt.value = cat;
+        opt.textContent = cat;
+        sel.appendChild(opt);
+      }
+      sel.value = cat;
+    }
+
+    function openBudgetSheet(id, prefill) {
       document.getElementById('bdg-error').hidden = true;
-      document.getElementById('bdg-limit-input').value = '';
+      const b = id ? SakuStore.getBudgets().find(x => x.id === id) : null;
+      const month = selectedMonth();
+      document.getElementById('bdg-id').value = b ? b.id : '';
+      document.getElementById('bdg-sheet-title').textContent = b ? 'Edit Anggaran' : 'Tambah Anggaran';
+      setCategory(b ? b.categoryId : (prefill && prefill.category) || EXPENSE_CATS[0]);
+      document.getElementById('bdg-limit-input').value = b ? b.amount : (prefill && prefill.amount ? prefill.amount : '');
+      document.getElementById('bdg-period-input').value = b ? b.period : 'monthly';
+      document.getElementById('bdg-start-input').value = b ? b.startDate : defaultStart(month, 'monthly');
+      document.getElementById('bdg-end-input').value = b ? (b.endDate || '') : '';
+      document.getElementById('bdg-rollover-input').checked = b ? !!b.rollover : false;
+      document.getElementById('bdg-thresholds-input').value = (b ? b.thresholds : Engine.DEFAULT_THRESHOLDS).join(', ');
+      onBudgetPeriodChange();
+      updateSheetRecHint();
       document.getElementById('budget-sheet').hidden = false;
     }
 
@@ -145,106 +313,289 @@
       document.getElementById('budget-sheet').hidden = true;
     }
 
-    function saveBudgetForm() {
-      const cat = document.getElementById('bdg-cat-input').value;
-      const limit = parseInt(document.getElementById('bdg-limit-input').value, 10);
-      if (!limit || limit <= 0) {
-        document.getElementById('bdg-error').hidden = false;
+    function onBudgetPeriodChange() {
+      const period = document.getElementById('bdg-period-input').value;
+      document.getElementById('bdg-rollover-row').hidden = period !== 'monthly';
+      if (!document.getElementById('bdg-id').value) {
+        const month = selectedMonth();
+        const startEl = document.getElementById('bdg-start-input');
+        if (startEl.value === defaultStart(month, 'monthly') || startEl.value === defaultStart(month, 'yearly')) {
+          startEl.value = defaultStart(month, period);
+        }
+      }
+    }
+
+    function updateSheetRecHint() {
+      const hint = document.getElementById('bdg-rec-hint');
+      if (document.getElementById('bdg-id').value) {
+        hint.hidden = true;
         return;
       }
-      const month = document.getElementById('budget-month-select').value;
-      SakuStore.saveBudget({ category: cat, limit, month });
-      closeBudgetSheet();
-      renderBudgets();
+      const cat = document.getElementById('bdg-cat-input').value;
+      const rec = Engine.recommendation(SakuStore.getTransactions(), cat, selectedMonth());
+      hint.hidden = false;
+      document.getElementById('bdg-rec-apply').hidden = !(rec.average > 0);
+      document.getElementById('bdg-rec-hint-text').textContent = rec.average > 0
+        ? `Rata-rata ${cat} 3 bulan terakhir: ${SakuStore.formatRupiah(rec.average)}`
+        : `Belum ada riwayat pengeluaran ${cat} 3 bulan terakhir.`;
+    }
+
+    function applySheetRec() {
+      const cat = document.getElementById('bdg-cat-input').value;
+      const rec = Engine.recommendation(SakuStore.getTransactions(), cat, selectedMonth());
+      if (rec.average > 0) {
+        document.getElementById('bdg-limit-input').value = rec.average;
+        showToast('Saran diterapkan. Anda masih bisa mengubah nominalnya.');
+      }
+    }
+
+    function openRecommended(cat, average) {
+      openBudgetSheet(null, { category: cat, amount: average });
     }
 
     function removeBudget(id) {
       SakuStore.deleteBudget(id);
       renderBudgets();
+      showToast('Anggaran dihapus.');
+    }
+
+    function saveBudgetForm() {
+      const errEl = document.getElementById('bdg-error');
+      function fail(msg) { errEl.textContent = msg; errEl.hidden = false; }
+      errEl.hidden = true;
+
+      const id = document.getElementById('bdg-id').value;
+      const cat = document.getElementById('bdg-cat-input').value;
+      const amount = parseInt(document.getElementById('bdg-limit-input').value, 10);
+      if (!amount || amount <= 0) { fail('Nominal anggaran harus lebih dari Rp0.'); return; }
+      const period = document.getElementById('bdg-period-input').value;
+      const startDate = document.getElementById('bdg-start-input').value;
+      const endDate = document.getElementById('bdg-end-input').value || '';
+      if (!Engine.isDate(startDate)) { fail('Tanggal mulai anggaran tidak valid.'); return; }
+      if (endDate && endDate < startDate) { fail('Tanggal akhir anggaran tidak valid.'); return; }
+
+      const rawTh = document.getElementById('bdg-thresholds-input').value.trim();
+      let thresholds = Engine.DEFAULT_THRESHOLDS.slice();
+      if (rawTh) {
+        const parts = rawTh.split(/[\s,;]+/).filter(Boolean).map(Number);
+        if (parts.length === 0 || parts.some(n => !isFinite(n) || n <= 0 || n > 1000 || Math.round(n) !== n)) {
+          fail('Ambang peringatan harus angka bulat 1-1000, dipisah koma.');
+          return;
+        }
+        thresholds = Engine.normalizeThresholds(parts);
+      }
+
+      const payload = {
+        categoryId: cat,
+        amount: amount,
+        period: period,
+        startDate: startDate,
+        endDate: endDate,
+        rollover: period === 'monthly' && document.getElementById('bdg-rollover-input').checked,
+        thresholds: thresholds
+      };
+      if (id) payload.id = id;
+
+      try {
+        SakuStore.saveBudget(payload);
+        closeBudgetSheet();
+        renderBudgets();
+        showToast(id ? 'Anggaran diperbarui.' : 'Anggaran ditambahkan.');
+      } catch (e) {
+        fail(e.message);
+      }
     }
 
     function renderBudgets() {
-      const month = document.getElementById('budget-month-select').value;
-      const budgets = SakuStore.getBudgets(month);
+      const month = selectedMonth();
+      const budgets = SakuStore.getBudgets();
+      const txs = SakuStore.getTransactions();
+      const sum = Engine.summary(budgets, txs, month);
 
-      if (budgets.length === 0) {
-        document.getElementById('budget-content').hidden = true;
-        document.getElementById('budget-empty').hidden = false;
-        return;
+      // Pending threshold alerts, marked as notified per month so they never repeat.
+      const alertItems = sum.items.filter(i => i.alerts.length > 0);
+      const alertEl = document.getElementById('bdg-alert');
+      if (alertItems.length > 0) {
+        const msgs = alertItems.map(i => `Budget ${i.categoryId} mencapai ${i.alerts[i.alerts.length - 1]}% (${SakuStore.formatRupiah(i.spent)} / ${SakuStore.formatRupiah(i.amount)}).`);
+        document.getElementById('bdg-alert-text').textContent = msgs[0] + (msgs.length > 1 ? ` +${msgs.length - 1} peringatan lainnya.` : '');
+        alertEl.hidden = false;
+        alertItems.forEach(i => {
+          try { SakuStore.saveBudget(Engine.markNotified(i.budget, month, i.alerts)); } catch (e) {}
+        });
+      } else {
+        alertEl.hidden = true;
       }
 
-      document.getElementById('budget-content').hidden = false;
-      document.getElementById('budget-empty').hidden = true;
+      // Recommendations for categories without an active budget this month (suggestion only).
+      const activeCats = new Set(sum.items.map(i => i.categoryId));
+      const recs = [];
+      EXPENSE_CATS.forEach(cat => {
+        if (activeCats.has(cat)) return;
+        const rec = Engine.recommendation(txs, cat, month);
+        if (rec.average > 0) recs.push({ cat, rec });
+      });
+      recs.sort((a, b) => b.rec.average - a.rec.average);
+      document.getElementById('bdg-rec-section').hidden = recs.length === 0;
+      document.getElementById('bdg-rec-list').innerHTML = recs.slice(0, 5).map(({ cat, rec }) => {
+        const meta = SakuStore.getCategoryMeta(cat);
+        return `
+          <article class="bg-light-surface border border-light-outline-variant rounded-lg p-md flex items-center justify-between gap-md">
+            <div class="flex items-center gap-md min-w-0">
+              <div class="w-10 h-10 rounded bg-light-surface-container-low text-light-on-surface flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-[20px]" aria-hidden="true">${meta.icon}</span>
+              </div>
+              <div class="min-w-0">
+                <h3 class="font-title text-title-sm text-light-on-surface truncate">${SakuStore.escapeHtml(cat)}</h3>
+                <p class="font-body text-body-sm text-light-on-surface-variant tabular-nums">Rata-rata 3 bulan: ${SakuStore.formatRupiah(rec.average)}</p>
+              </div>
+            </div>
+            <button type="button" onclick="openRecommended('${SakuStore.escapeHtml(cat)}', ${rec.average})" class="tap-scale shrink-0 min-h-[40px] px-md rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md">Pakai</button>
+          </article>`;
+      }).join('');
 
-      const txs = SakuStore.getTransactions().filter(t => t.type === 'expense' && (t.date || '').startsWith(month));
-      const catSpent = {};
-      txs.forEach(t => { catSpent[t.category] = (catSpent[t.category] || 0) + t.amount; });
+      const contentEl = document.getElementById('budget-content');
+      const emptyEl = document.getElementById('budget-empty');
+      if (sum.items.length === 0) {
+        contentEl.hidden = true;
+        emptyEl.hidden = false;
+        return;
+      }
+      contentEl.hidden = false;
+      emptyEl.hidden = true;
 
-      const totalLimit = budgets.reduce((s, b) => s + b.limit, 0);
-      const totalSpent = budgets.reduce((s, b) => s + (catSpent[b.category] || 0), 0);
-      const totalPct = totalLimit > 0 ? Math.round((totalSpent / totalLimit) * 100) : 0;
-      const totalRem = Math.max(0, totalLimit - totalSpent);
-
-      document.getElementById('bdg-total-limit').textContent = SakuStore.formatRupiah(totalLimit);
-      document.getElementById('bdg-total-pct').textContent = `${totalPct}%`;
-      document.getElementById('bdg-total-spent').textContent = SakuStore.formatRupiah(totalSpent);
-      document.getElementById('bdg-total-rem').textContent = SakuStore.formatRupiah(totalRem);
-
+      // Summary card
+      const totalPct = sum.totalPct;
+      document.getElementById('bdg-total-limit').textContent = SakuStore.formatRupiah(sum.totalBudget);
+      document.getElementById('bdg-total-pct').textContent = totalPct + '%';
+      document.getElementById('bdg-total-spent').textContent = SakuStore.formatRupiah(sum.totalSpent);
+      document.getElementById('bdg-total-rem').textContent = SakuStore.formatRupiah(sum.totalRemaining);
       const totalBar = document.getElementById('bdg-total-bar');
       totalBar.className = 'h-full rounded-full progress-animated ' + (totalPct >= 100 ? 'bg-expense-red' : totalPct >= 80 ? 'bg-warning-amber' : 'bg-light-primary');
+      totalBar.style.width = '0%';
       requestAnimationFrame(() => { totalBar.style.width = Math.min(100, totalPct) + '%'; });
 
-      const cardsEl = document.getElementById('budget-cards');
-      cardsEl.innerHTML = budgets.map(b => {
-        const spent = catSpent[b.category] || 0;
-        const pct = b.limit > 0 ? Math.round((spent / b.limit) * 100) : 0;
-        const rem = Math.max(0, b.limit - spent);
-        const meta = SakuStore.getCategoryMeta(b.category);
-        const isWarn = pct >= 80 && pct < 100;
-        const isOver = pct >= 100;
-        const borderCls = isOver ? 'border-expense-red' : isWarn ? 'border-warning-amber' : 'border-light-outline-variant';
-        const barCls = isOver ? 'bg-expense-red' : isWarn ? 'bg-warning-amber' : 'bg-light-primary';
-        const statusText = isOver
-          ? `Melebihi batas`
-          : isWarn
-          ? `Hampir habis • Sisa ${SakuStore.formatRupiah(rem)}`
-          : `Sisa ${SakuStore.formatRupiah(rem)}`;
-        const statusColor = isOver ? 'text-light-error' : isWarn ? 'text-light-warning' : 'text-light-on-surface-variant';
+      const rolloverTotal = sum.items.reduce((s, i) => s + i.rolloverAmount, 0);
+      const rollEl = document.getElementById('bdg-rollover-note');
+      rollEl.hidden = !(rolloverTotal > 0);
+      if (rolloverTotal > 0) rollEl.textContent = `Termasuk sisa bulan lalu ${SakuStore.formatRupiah(rolloverTotal)}.`;
 
+      const overEl = document.getElementById('bdg-overrun');
+      if (sum.mostOverrun) {
+        const o = sum.mostOverrun;
+        overEl.hidden = false;
+        overEl.innerHTML = `<span class="material-symbols-outlined text-[20px] text-light-error shrink-0" aria-hidden="true">warning</span><p class="font-body text-body-sm text-light-on-surface">Paling melebihi anggaran: <strong>${SakuStore.escapeHtml(o.categoryId)}</strong> (+${SakuStore.formatRupiah(o.overAmount)}, ${o.pct}%).</p>`;
+      } else {
+        overEl.hidden = true;
+        overEl.innerHTML = '';
+      }
+
+      // Category cards
+      document.getElementById('budget-cards').innerHTML = sum.items.map(item => {
+        const b = item.budget;
+        const meta = SakuStore.getCategoryMeta(item.categoryId);
+        const danger = item.pct >= 100;
+        const warn = !danger && item.pct >= 80;
+        const borderCls = danger ? 'border-expense-red' : warn ? 'border-warning-amber' : 'border-light-outline-variant';
+        const barCls = danger ? 'bg-expense-red' : warn ? 'bg-warning-amber' : 'bg-light-primary';
+        const statusColor = danger ? 'text-light-error' : warn ? 'text-light-warning' : 'text-light-on-surface-variant';
+        const statusText = item.over
+          ? `Melebihi batas ${SakuStore.formatRupiah(item.spent - item.amount)}`
+          : (danger || warn)
+            ? `Hampir habis • Sisa ${SakuStore.formatRupiah(item.remaining)}`
+            : `Sisa ${SakuStore.formatRupiah(item.remaining)}`;
+        const periodLabel = b.period === 'yearly' ? 'Tahunan' : 'Bulanan';
+        const periodRange = b.endDate
+          ? `${SakuStore.formatDateLabel(b.startDate)} – ${SakuStore.formatDateLabel(b.endDate)}`
+          : `Mulai ${SakuStore.formatDateLabel(b.startDate)}`;
         return `
-          <article class="bg-light-surface border ${borderCls} rounded-lg p-lg flex flex-col gap-md">
+          <article class="bg-light-surface border ${borderCls} rounded-lg p-lg flex flex-col gap-md" data-budget-id="${SakuStore.escapeHtml(b.id)}">
             <div class="flex items-center justify-between gap-sm">
               <div class="flex items-center gap-md min-w-0">
                 <div class="w-10 h-10 rounded bg-light-surface-container-low text-light-on-surface flex items-center justify-center shrink-0">
                   <span class="material-symbols-outlined text-[20px]" aria-hidden="true">${meta.icon}</span>
                 </div>
                 <div class="min-w-0">
-                  <h3 class="font-title text-title-sm text-light-on-surface truncate">${SakuStore.escapeHtml(b.category)}</h3>
+                  <h3 class="font-title text-title-sm text-light-on-surface truncate">${SakuStore.escapeHtml(item.categoryId)}</h3>
                   <p class="font-body text-body-sm ${statusColor} tabular-nums">${statusText}</p>
                 </div>
               </div>
-              <div class="flex items-center gap-sm shrink-0">
-                <span class="font-label text-label-md ${isOver ? 'text-light-error' : isWarn ? 'text-light-warning' : 'text-light-primary'} tabular-nums">${pct}%</span>
-                <button type="button" onclick="removeBudget('${b.id}')" aria-label="Hapus budget ${SakuStore.escapeHtml(b.category)}" class="tap-scale w-8 h-8 rounded-full hover:bg-light-surface-container-low text-light-on-surface-variant inline-flex items-center justify-center">
+              <div class="flex items-center gap-xs shrink-0">
+                <span class="font-label text-label-md ${danger ? 'text-light-error' : warn ? 'text-light-warning' : 'text-light-primary'} tabular-nums">${item.pct}%</span>
+                <button type="button" onclick="openBudgetSheet('${SakuStore.escapeHtml(b.id)}')" aria-label="Edit anggaran ${SakuStore.escapeHtml(item.categoryId)}" class="tap-scale bdg-icon-btn rounded-full bg-light-surface-container-low text-light-on-surface inline-flex items-center justify-center">
+                  <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
+                </button>
+                <button type="button" onclick="removeBudget('${SakuStore.escapeHtml(b.id)}')" aria-label="Hapus anggaran ${SakuStore.escapeHtml(item.categoryId)}" class="tap-scale bdg-icon-btn rounded-full bg-light-surface-container-low text-light-error inline-flex items-center justify-center">
                   <span class="material-symbols-outlined text-[18px]" aria-hidden="true">delete</span>
                 </button>
               </div>
             </div>
             <div class="w-full h-2 rounded-full bg-light-surface-container-low overflow-hidden">
-              <div class="h-full ${barCls} rounded-full progress-animated" style="width: ${Math.min(100, pct)}%"></div>
+              <div class="h-full ${barCls} rounded-full progress-animated" style="width: ${Math.min(100, item.pct)}%"></div>
             </div>
-            <div class="flex items-center justify-between text-body-sm text-light-on-surface-variant tabular-nums">
-              <span>Terpakai ${SakuStore.formatRupiah(spent)}</span>
-              <span>Batas ${SakuStore.formatRupiah(b.limit)}</span>
+            <div class="flex items-center justify-between gap-sm font-body text-body-sm text-light-on-surface-variant tabular-nums">
+              <span>Terpakai ${SakuStore.formatRupiah(item.spent)}</span>
+              <span>Anggaran ${SakuStore.formatRupiah(item.amount)}</span>
             </div>
-          </article>
-        `;
+            ${item.rolloverAmount > 0 ? `<p class="font-body text-body-sm text-light-secondary tabular-nums">Anggaran dasar ${SakuStore.formatRupiah(item.baseAmount)} + sisa bulan lalu ${SakuStore.formatRupiah(item.rolloverAmount)}</p>` : ''}
+            <div class="flex items-center flex-wrap gap-xs">
+              <span class="ins-pill bg-light-surface-container-low text-light-on-surface-variant">${periodLabel}</span>
+              ${item.rollover && b.period === 'monthly' ? '<span class="ins-pill bg-light-secondary-container text-light-on-secondary-container">Rollover</span>' : ''}
+              <span class="ins-pill bg-light-surface-container-low text-light-on-surface-variant">Ambang ${b.thresholds.map(t => t + '%').join(' · ')}</span>
+              <span class="ins-pill bg-light-surface-container-low text-light-on-surface-variant">${periodRange}</span>
+            </div>
+          </article>`;
       }).join('');
+
+      // Budget vs actual per category (this month)
+      const maxAmt = Math.max(1, ...sum.items.map(i => Math.max(i.amount, i.spent)));
+      document.getElementById('bdg-compare').innerHTML = sum.items.map(item => {
+        const danger = item.pct >= 100;
+        const warn = !danger && item.pct >= 80;
+        const spentCls = danger ? 'is-over' : warn ? 'is-warn' : '';
+        return `
+          <div class="flex flex-col gap-xs">
+            <div class="flex items-center justify-between gap-sm">
+              <span class="font-body text-body-sm text-light-on-surface truncate">${SakuStore.escapeHtml(item.categoryId)}</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant tabular-nums shrink-0">${SakuStore.formatRupiah(item.spent)} / ${SakuStore.formatRupiah(item.amount)} · ${item.pct}%</span>
+            </div>
+            <div class="bdg-cmp-line"><div class="bdg-cmp-fill bdg-cmp-budget" style="width:${(item.amount / maxAmt) * 100}%"></div></div>
+            <div class="bdg-cmp-line"><div class="bdg-cmp-fill bdg-cmp-spent ${spentCls}" style="width:${Math.min(100, (item.spent / maxAmt) * 100)}%"></div></div>
+          </div>`;
+      }).join('');
+
+      // 6-month history chart
+      const hist = Engine.history(budgets, txs, month, 6);
+      const maxHist = Math.max(1, ...hist.map(h => Math.max(h.budget, h.spent)));
+      document.getElementById('bdg-history').innerHTML = hist.map(h => {
+        const label = SHORT_MONTHS[parseInt(h.month.slice(5, 7), 10) - 1];
+        const active = h.month === month;
+        const spentCls = h.overCount > 0 ? 'is-over' : (h.budget > 0 && h.spent / h.budget >= 0.8 ? 'is-warn' : '');
+        const bh = h.budget > 0 ? Math.max(2, Math.round((h.budget / maxHist) * 100)) : 0;
+        const sh = h.spent > 0 ? Math.max(2, Math.round((h.spent / maxHist) * 100)) : 0;
+        return `<div class="bdg-col" aria-label="${label}: anggaran ${SakuStore.formatRupiah(h.budget)}, aktual ${SakuStore.formatRupiah(h.spent)}">
+          <div class="bdg-bars">
+            <div class="bdg-bar" style="height:${bh}%"></div>
+            <div class="bdg-bar bdg-bar-spent ${spentCls}" style="height:${sh}%"></div>
+          </div>
+          <span class="bdg-col-label ${active ? 'is-active' : ''}">${label}</span>
+        </div>`;
+      }).join('');
+
+      const tr = Engine.trend(hist);
+      const trendEl = document.getElementById('bdg-trend');
+      if (tr.direction === 'flat') {
+        trendEl.textContent = 'Pengeluaran bulan ini sama dengan bulan lalu.';
+        trendEl.className = 'font-body text-body-sm text-light-on-surface-variant';
+      } else {
+        const up = tr.direction === 'up';
+        trendEl.textContent = `Pengeluaran ${up ? 'naik' : 'turun'} ${Math.abs(tr.deltaPct)}% (${SakuStore.formatRupiah(Math.abs(tr.deltaAmount))}) dibanding bulan lalu.`;
+        trendEl.className = 'font-body text-body-sm ' + (up ? 'text-light-error' : 'text-light-secondary');
+      }
     }
 
     populateMonths();
+    populateCategories();
     renderBudgets();
   </script>
-
 
 </body></html>

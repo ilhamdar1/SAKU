@@ -169,33 +169,116 @@
     saveTransactions(list);
   }
 
-  // Budgets
-  function getBudgets(month) {
-    const list = readJSON(KEYS.BUDGETS, []);
-    if (!Array.isArray(list)) return [];
-    return month ? list.filter(b => b.month === month) : list;
+  // Budgets — stored shape is the v4 record; legacy {category, limit, month}
+  // is converted on read so old local data keeps working without a manual step.
+  const BUDGET_PERIODS = ['monthly', 'yearly'];
+  const BUDGET_THRESHOLDS = [50, 80, 100, 110];
+
+  function budgetIsMonth(v) {
+    return typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v);
   }
 
-  function saveBudget(budget) {
-    const list = readJSON(KEYS.BUDGETS, []);
-    const month = budget.month || getCurrentMonth();
-    const existingIdx = list.findIndex(b => b.category === budget.category && b.month === month);
-    const limit = Math.max(0, parseInt(budget.limit, 10) || 0);
-    if (existingIdx >= 0) {
-      list[existingIdx].limit = limit;
-    } else {
-      list.push({
-        id: 'bdg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-        category: budget.category,
-        limit: limit,
-        month: month
+  function budgetIsDate(v) {
+    return typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v);
+  }
+
+  function budgetMonthRange(ym) {
+    const y = parseInt(ym.slice(0, 4), 10);
+    const m = parseInt(ym.slice(5, 7), 10);
+    const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    return { startDate: ym + '-01', endDate: ym + '-' + String(last).padStart(2, '0') };
+  }
+
+  function normalizeBudgetRecord(b) {
+    if (!b || typeof b !== 'object') return null;
+    const legacyMonth = budgetIsMonth(b.month) ? b.month : '';
+    const range = legacyMonth ? budgetMonthRange(legacyMonth) : { startDate: '', endDate: '' };
+    const categoryId = typeof b.categoryId === 'string' && b.categoryId.trim()
+      ? b.categoryId.trim()
+      : (typeof b.category === 'string' ? b.category.trim() : '');
+    const rawAmount = b.amount !== undefined ? Number(b.amount) : Number(b.limit);
+    const thresholds = Array.isArray(b.thresholds) && b.thresholds.length
+      ? b.thresholds.map(n => Math.round(Number(n))).filter((n, i, a) => isFinite(n) && n > 0 && a.indexOf(n) === i)
+      : BUDGET_THRESHOLDS.slice();
+    const notified = {};
+    if (b.notified && typeof b.notified === 'object' && !Array.isArray(b.notified)) {
+      Object.keys(b.notified).forEach(m => {
+        if (!budgetIsMonth(m) || !Array.isArray(b.notified[m])) return;
+        const vals = b.notified[m].map(Number).filter(n => isFinite(n));
+        if (vals.length) notified[m] = Array.from(new Set(vals)).sort((x, y) => x - y);
       });
     }
+    const endDate = b.endDate === '' ? '' : (budgetIsDate(b.endDate) ? b.endDate : range.endDate);
+    return {
+      id: typeof b.id === 'string' ? b.id : '',
+      categoryId: categoryId,
+      amount: Math.max(0, Math.round(isFinite(rawAmount) ? rawAmount : 0)),
+      period: BUDGET_PERIODS.indexOf(b.period) >= 0 ? b.period : 'monthly',
+      startDate: budgetIsDate(b.startDate) ? b.startDate : range.startDate,
+      endDate: endDate,
+      rollover: !!b.rollover,
+      thresholds: thresholds.length ? thresholds.sort((x, y) => x - y) : BUDGET_THRESHOLDS.slice(),
+      notified: notified,
+      createdAt: budgetIsDate(b.createdAt) ? b.createdAt : ''
+    };
+  }
+
+  function getBudgets(month) {
+    const raw = readJSON(KEYS.BUDGETS, []);
+    const list = (Array.isArray(raw) ? raw : []).map(normalizeBudgetRecord).filter(Boolean);
+    // Legacy local records have no id: assign a stable synthetic id so edit/delete work.
+    const used = new Set(list.map(b => b.id).filter(Boolean));
+    list.forEach((b, i) => {
+      if (b.id) return;
+      let id = 'bdg_legacy_' + (i + 1);
+      while (used.has(id)) id += '_';
+      used.add(id);
+      b.id = id;
+    });
+    if (!month || !budgetIsMonth(month)) return month ? [] : list;
+    const r = budgetMonthRange(month);
+    return list.filter(b => b.startDate && b.startDate <= r.endDate && (!b.endDate || b.endDate >= r.startDate));
+  }
+
+  // Throws Error(reason) on invalid input so UI can show the message.
+  function saveBudget(budget) {
+    const E = global.SakuBudgetEngine;
+    const list = getBudgets();
+    const src = budget || {};
+    const existing = src.id ? list.find(b => b.id === src.id) : null;
+    const merged = normalizeBudgetRecord({ ...(existing || {}), ...src });
+    merged.id = existing ? existing.id : (src.id || '');
+    merged.createdAt = existing ? existing.createdAt : (src.createdAt || '');
+    if (E) {
+      const check = E.validateBudget(merged);
+      if (!check.ok) throw new Error(check.reason);
+    } else {
+      if (!merged.categoryId) throw new Error('Kategori anggaran wajib diisi.');
+      if (!(merged.amount > 0)) throw new Error('Nominal anggaran harus lebih dari Rp0.');
+      if (!budgetIsDate(merged.startDate)) throw new Error('Tanggal mulai anggaran tidak valid.');
+    }
+    if (existing) {
+      list[list.findIndex(b => b.id === existing.id)] = merged;
+    } else {
+      // Same category + period + start date replaces the existing plan instead of duplicating.
+      const dupIdx = list.findIndex(b => b.categoryId === merged.categoryId && b.period === merged.period && b.startDate === merged.startDate);
+      if (dupIdx >= 0) {
+        merged.id = list[dupIdx].id;
+        merged.createdAt = list[dupIdx].createdAt;
+        merged.notified = Object.assign({}, list[dupIdx].notified, merged.notified);
+        list[dupIdx] = merged;
+      } else {
+        merged.id = 'bdg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5);
+        merged.createdAt = getTodayISO();
+        list.push(merged);
+      }
+    }
     writeJSON(KEYS.BUDGETS, list);
+    return merged;
   }
 
   function deleteBudget(id) {
-    const list = readJSON(KEYS.BUDGETS, []).filter(b => b.id !== id);
+    const list = getBudgets().filter(b => b.id !== id);
     writeJSON(KEYS.BUDGETS, list);
   }
 

@@ -9,6 +9,7 @@
   <script src="../saku-backup.js"></script>
   <script src="../js/core/wallet-engine.js"></script>
   <script src="../js/core/recurring-engine.js"></script>
+  <script src="../js/core/budget-engine.js"></script>
   <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
 </head>
 <body class="bg-light-background text-light-on-background font-body min-h-[884px]" data-stitch-vh="min-h-[884px]===min-h-screen">
@@ -247,30 +248,29 @@
       SakuStore.animateCount(document.getElementById('home-income'), monthInc, 'Rp');
       SakuStore.animateCount(document.getElementById('home-expense'), monthExp, 'Rp');
 
-      // Budget overview
-      const budgets = SakuStore.getBudgets(curMonth);
+      // Budget overview (effective limits include rollover, alerts are per threshold)
+      const budgetSummary = SakuBudgetEngine.summary(SakuStore.getBudgets(), txs, curMonth);
       const alerts = [];
-      if (budgets.length > 0) {
-        const totalLimit = budgets.reduce((s, b) => s + b.limit, 0);
-        const pct = totalLimit > 0 ? Math.round((monthExp / totalLimit) * 100) : 0;
+      if (budgetSummary.items.length > 0) {
+        const totalLimit = budgetSummary.totalBudget;
+        const pct = budgetSummary.totalPct;
         const barPct = Math.min(100, pct);
-        const rem = Math.max(0, totalLimit - monthExp);
 
         document.getElementById('home-budget-filled').hidden = false;
         document.getElementById('home-budget-empty').hidden = true;
         document.getElementById('home-budget-spent').innerHTML =
-          `${SakuStore.formatRupiah(monthExp)} <span class="font-body text-body-sm text-light-on-surface-variant">/ ${SakuStore.formatRupiah(totalLimit)}</span>`;
+          `${SakuStore.formatRupiah(budgetSummary.totalSpent)} <span class="font-body text-body-sm text-light-on-surface-variant">/ ${SakuStore.formatRupiah(totalLimit)}</span>`;
         document.getElementById('home-budget-pct').textContent = `${pct}%`;
-        document.getElementById('home-budget-rem').textContent = SakuStore.formatRupiah(rem);
+        document.getElementById('home-budget-rem').textContent = SakuStore.formatRupiah(budgetSummary.totalRemaining);
 
         const bar = document.getElementById('home-budget-bar');
         bar.className = 'h-full rounded-full progress-animated ' + (pct >= 100 ? 'bg-expense-red' : pct >= 80 ? 'bg-warning-amber' : 'bg-light-primary');
         requestAnimationFrame(() => { bar.style.width = barPct + '%'; });
 
-        budgets.forEach(b => {
-          const spent = catTotals[b.category] || 0;
-          if (b.limit > 0 && spent / b.limit >= 0.8) {
-            alerts.push(`Budget ${b.category} sudah mencapai ${Math.round((spent / b.limit) * 100)}% bulan ini.`);
+        budgetSummary.items.forEach(item => {
+          if (item.alerts.length > 0) {
+            const th = item.alerts[item.alerts.length - 1];
+            alerts.push(`Budget ${item.categoryId} sudah mencapai ${th}% bulan ini.`);
           }
         });
       }
