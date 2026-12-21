@@ -10,7 +10,8 @@
     PROFILE: 'saku_profile',
     WALLETS: 'saku_wallets',
     TRANSFERS: 'saku_transfers',
-    RECURRING: 'saku_recurring'
+    RECURRING: 'saku_recurring',
+    USAGE: 'saku_usage_type'
   };
 
   const CATEGORY_META = {
@@ -653,6 +654,17 @@
     }
   }
 
+  // Mode pemakaian: 'pelajar' menyembunyikan anggaran & dompet.
+  function getUsageType() {
+    return localStorage.getItem(KEYS.USAGE) === 'pelajar' ? 'pelajar' : 'dewasa';
+  }
+
+  function saveUsageType(type) {
+    const clean = type === 'pelajar' ? 'pelajar' : 'dewasa';
+    localStorage.setItem(KEYS.USAGE, clean);
+    return clean;
+  }
+
   function resetAllData() {
     localStorage.removeItem(KEYS.TX);
     localStorage.removeItem(KEYS.BUDGETS);
@@ -662,6 +674,7 @@
     localStorage.removeItem(KEYS.WALLETS);
     localStorage.removeItem(KEYS.TRANSFERS);
     localStorage.removeItem(KEYS.RECURRING);
+    localStorage.removeItem(KEYS.USAGE);
     localStorage.removeItem('saku_recurring_notified');
     localStorage.removeItem('saku_recurring_scheduled');
     localStorage.removeItem(KEYS.ONBOARDED);
@@ -753,6 +766,8 @@
     autoPostDue,
     getProfile,
     saveProfile,
+    getUsageType,
+    saveUsageType,
     applyTheme,
     resetAllData,
     initCommonUI,

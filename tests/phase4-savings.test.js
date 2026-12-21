@@ -263,6 +263,21 @@ test('backup v5 carries goals and contributions, roundtrips, and rejects broken 
   assert.throws(() => Backup.parse(JSON.stringify(badAmount)), /nominalnya tidak valid/);
 });
 
+test('usage type persists, roundtrips in backup, and defaults to dewasa', () => {
+  clear();
+  assert.strictEqual(Store.getUsageType(), 'dewasa');
+  Store.saveUsageType('pelajar');
+  const built = Backup.build();
+  assert.strictEqual(built.data.usageType, 'pelajar');
+  clear();
+  Backup.apply(Backup.parse(JSON.stringify(built)).data);
+  assert.strictEqual(Store.getUsageType(), 'pelajar');
+  const v4 = { app: 'SAKU', backupVersion: 4, data: { transactions: [], budgets: [], goals: [], wallets: [], transfers: [], recurring: [], profile: {} } };
+  assert.strictEqual(Backup.parse(JSON.stringify(v4)).data.usageType, 'dewasa');
+  Store.resetAllData();
+  assert.strictEqual(mem.saku_usage_type, undefined);
+});
+
 test('reset clears goals and contributions', () => {
   const w = freshWallet(10000000);
   const g = Store.saveGoal({ name: 'X', targetAmount: 100000 });

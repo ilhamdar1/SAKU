@@ -57,6 +57,16 @@
             <span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_horiz</span>
           </div>
         </button>
+        <button type="button" onclick="openUsageSheet()" class="w-full p-lg flex items-center justify-between gap-md hover:bg-light-surface-container-low text-left">
+          <div class="flex items-center gap-md">
+            <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">school</span>
+            <span data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface">Mode Pengguna</span>
+          </div>
+          <div class="flex items-center gap-xs text-light-primary">
+            <span id="usage-label" data-design-text-token="label-md" class="font-label text-label-md">Orang Dewasa</span>
+            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">swap_horiz</span>
+          </div>
+        </button>
         <div class="p-lg flex items-center justify-between gap-md">
           <div class="flex items-center gap-md">
             <span class="material-symbols-outlined text-[20px] text-light-on-surface-variant" aria-hidden="true">notifications</span>
@@ -207,6 +217,26 @@
     </div>
   </div>
 
+  <!-- Mode Pengguna Sheet -->
+  <div id="usage-sheet" hidden class="anim-backdrop fixed inset-0 z-50 bg-light-on-surface/40 flex items-end justify-center">
+    <div class="anim-sheet w-full max-w-md bg-light-surface rounded-t-2xl p-xl flex flex-col gap-md">
+      <div class="flex items-center justify-between">
+        <h2 class="font-headline text-title-lg text-light-on-surface">Mode Pengguna</h2>
+        <button type="button" onclick="closeUsageSheet()" aria-label="Tutup" class="tap-scale w-10 h-10 rounded-full hover:bg-light-surface-container-low inline-flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <button type="button" onclick="setUsage('pelajar')" class="tap-scale w-full p-lg rounded-xl bg-light-surface border border-light-outline-variant text-left">
+        <span class="block font-title text-title-sm text-light-on-surface">Pelajar</span>
+        <span class="block font-body text-body-sm text-light-on-surface-variant">Tanpa anggaran dan dompet/bank.</span>
+      </button>
+      <button type="button" onclick="setUsage('dewasa')" class="tap-scale w-full p-lg rounded-xl bg-light-surface border border-light-outline-variant text-left">
+        <span class="block font-title text-title-sm text-light-on-surface">Orang Dewasa</span>
+        <span class="block font-body text-body-sm text-light-on-surface-variant">Anggaran, dompet, dan transfer aktif.</span>
+      </button>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div id="profile-toast" hidden class="anim-pop fixed bottom-[96px] left-page-margin right-page-margin z-40 bg-light-on-surface text-light-surface rounded-lg px-lg py-md flex items-center justify-between shadow-lg">
     <span id="toast-msg" data-design-text-token="body-sm" class="font-body text-body-sm">Berhasil</span>
@@ -249,6 +279,16 @@
       document.getElementById('prof-sub').textContent = p.subtitle || 'Catatan Keuangan Pribadi';
       document.getElementById('theme-label').textContent = p.theme === 'dark' ? 'Gelap' : 'Terang';
       document.getElementById('reminder-toggle').checked = !!p.dailyReminder;
+      document.getElementById('usage-label').textContent = SakuStore.getUsageType() === 'pelajar' ? 'Pelajar' : 'Orang Dewasa';
+    }
+
+    function openUsageSheet() { document.getElementById('usage-sheet').hidden = false; }
+    function closeUsageSheet() { document.getElementById('usage-sheet').hidden = true; }
+    function setUsage(type) {
+      SakuStore.saveUsageType(type);
+      closeUsageSheet();
+      renderProfile();
+      showToast(type === 'pelajar' ? 'Mode Pelajar aktif' : 'Mode Orang Dewasa aktif');
     }
 
     function toggleTheme() {

@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="../saku-ui.css">
   <script src="../saku-store.js"></script>
   <script>
-    if (localStorage.getItem('saku_onboarded') === '1') {
+    if (localStorage.getItem('saku_onboarded') === '1' && localStorage.getItem('saku_usage_type')) {
       window.location.replace('../02-home-dashboard/HomeDashboard.html');
     }
   </script>
@@ -22,7 +22,7 @@
       <img src="../logo.png" alt="Logo SAKU" class="w-9 h-9 rounded-lg object-cover shadow-sm">
       <span data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface tracking-tight">SAKU</span>
     </div>
-    <button type="button" onclick="finishOnboarding()" class="tap-scale min-h-[48px] px-md inline-flex items-center justify-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface">
+    <button type="button" onclick="goToSlide(3)" class="tap-scale min-h-[48px] px-md inline-flex items-center justify-center font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface">
       <span data-design-text-token="label-lg">Lewati</span>
     </button>
   </header>
@@ -86,8 +86,22 @@
       </div>
     </section>
 
+    <!-- Slide 4: tipe pengguna -->
+    <section id="slide-3" class="w-full flex flex-col items-center gap-lg" hidden>
+      <div class="flex flex-col gap-sm max-w-xs">
+        <h1 data-design-text-token="headline-lg" class="font-headline text-headline-lg text-light-on-surface text-balance">Kamu siapa?</h1>
+        <p data-design-text-token="body-lg" class="font-body text-body-lg text-light-on-surface-variant text-pretty">Pilih sesuai kebutuhanmu. Bisa diubah kapan saja di Profil.</p>
+      </div>
+      <div class="w-full max-w-xs flex flex-col gap-sm">
+        <button type="button" onclick="chooseUsage('pelajar')" class="tap-scale w-full min-h-[48px] px-lg py-md rounded bg-light-primary text-light-on-primary font-label text-label-lg">Pelajar</button>
+        <p class="font-body text-body-sm text-light-on-surface-variant">Tanpa anggaran dan dompet/bank.</p>
+        <button type="button" onclick="chooseUsage('dewasa')" class="tap-scale w-full min-h-[48px] px-lg py-md rounded bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-lg mt-sm">Orang Dewasa</button>
+        <p class="font-body text-body-sm text-light-on-surface-variant">Lengkap: anggaran, dompet, dan transfer.</p>
+      </div>
+    </section>
+
     <!-- Page Indicators -->
-    <div class="flex items-center gap-sm" role="tablist" aria-label="Slide onboarding">
+    <div id="onboarding-dots" class="flex items-center gap-sm" role="tablist" aria-label="Slide onboarding">
       <button type="button" onclick="goToSlide(0)" id="dot-0" aria-label="Slide 1" class="h-2 w-6 rounded-full bg-light-primary transition-all duration-state-change"></button>
       <button type="button" onclick="goToSlide(1)" id="dot-1" aria-label="Slide 2" class="h-2 w-2 rounded-full bg-light-surface-container-high transition-all duration-state-change"></button>
       <button type="button" onclick="goToSlide(2)" id="dot-2" aria-label="Slide 3" class="h-2 w-2 rounded-full bg-light-surface-container-high transition-all duration-state-change"></button>
@@ -101,11 +115,6 @@
       <span class="material-symbols-outlined text-[20px]" aria-hidden="true">arrow_forward</span>
     </button>
 
-    <button id="start-btn" type="button" onclick="finishOnboarding()" hidden data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="tap-scale anim-pop w-full min-h-[48px] px-xl py-md rounded bg-light-primary text-light-on-primary font-label text-label-lg inline-flex items-center justify-center gap-sm transition-colors duration-state-change hover:opacity-95">
-      <span data-design-text-token="label-lg">Mulai Sekarang</span>
-      <span class="material-symbols-outlined text-[20px]" aria-hidden="true">check_circle</span>
-    </button>
-
     <div class="w-[108px] h-[4px] rounded-full bg-light-outline-variant mx-auto"></div>
   </footer>
 
@@ -114,7 +123,7 @@
     let current = 0;
     function goToSlide(index) {
       current = index;
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 4; i++) {
         const slide = document.getElementById('slide-' + i);
         slide.hidden = (i !== index);
         if (i === index) {
@@ -123,20 +132,19 @@
           slide.classList.add('anim-slide-right');
         }
         const dot = document.getElementById('dot-' + i);
-        if (i === index) {
-          dot.className = 'h-2 w-6 rounded-full bg-light-primary transition-all duration-state-change';
-        } else {
-          dot.className = 'h-2 w-2 rounded-full bg-light-surface-container-high transition-all duration-state-change';
-        }
+        if (dot) dot.className = i === index
+          ? 'h-2 w-6 rounded-full bg-light-primary transition-all duration-state-change'
+          : 'h-2 w-2 rounded-full bg-light-surface-container-high transition-all duration-state-change';
       }
-      const isLast = index === 2;
+      const isLast = index === 3;
       document.getElementById('next-btn').hidden = isLast;
-      document.getElementById('start-btn').hidden = !isLast;
+      document.getElementById('onboarding-dots').hidden = isLast;
     }
     function nextSlide() {
-      if (current < 2) goToSlide(current + 1);
+      if (current < 3) goToSlide(current + 1);
     }
-    function finishOnboarding() {
+    function chooseUsage(type) {
+      SakuStore.saveUsageType(type);
       localStorage.setItem('saku_onboarded', '1');
       window.location.replace('../02-home-dashboard/HomeDashboard.html');
     }

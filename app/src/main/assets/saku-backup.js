@@ -58,6 +58,7 @@
       transfers: S.getTransfers(),
       recurring: S.getRecurringRules(),
       profile: S.getProfile(),
+      usageType: S.getUsageType(),
       onboarded: localStorage.getItem('saku_onboarded') === '1'
     };
   }
@@ -269,6 +270,7 @@
       transfers: transfers,
       recurring: recurring,
       profile: profile,
+      usageType: d.usageType === 'pelajar' ? 'pelajar' : 'dewasa',
       onboarded: d.onboarded !== false
     };
   }
@@ -373,6 +375,7 @@
       saku_transfers: JSON.stringify(data.transfers || []),
       saku_recurring: JSON.stringify(data.recurring || []),
       saku_profile: JSON.stringify(data.profile),
+      saku_usage_type: data.usageType === 'pelajar' ? 'pelajar' : 'dewasa',
       saku_onboarded: data.onboarded ? '1' : '0'
     };
     const keys = Object.keys(writes);

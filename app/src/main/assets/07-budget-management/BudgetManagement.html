@@ -6,6 +6,9 @@
   <link rel="stylesheet" href="../saku-fonts.css">
   <link rel="stylesheet" href="../saku-ui.css">
   <script src="../saku-store.js"></script>
+  <script>
+    if (SakuStore.getUsageType() === 'pelajar') window.location.replace('../02-home-dashboard/HomeDashboard.html');
+  </script>
   <script src="../saku-backup.js"></script>
   <script src="../js/core/budget-engine.js"></script>
   <style>

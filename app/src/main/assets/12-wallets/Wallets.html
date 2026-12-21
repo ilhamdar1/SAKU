@@ -6,6 +6,9 @@
   <link rel="stylesheet" href="../saku-fonts.css">
   <link rel="stylesheet" href="../saku-ui.css">
   <script src="../saku-store.js"></script>
+  <script>
+    if (SakuStore.getUsageType() === 'pelajar') window.location.replace('../02-home-dashboard/HomeDashboard.html');
+  </script>
   <script src="../saku-backup.js"></script>
   <script src="../js/core/wallet-engine.js"></script>
   <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
