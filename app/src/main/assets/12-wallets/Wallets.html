@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="id"><head>
+﻿<!DOCTYPE html><html lang="id"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>SAKU — Dompet Saya</title>
@@ -244,7 +244,7 @@
 
     function balanceOf(walletId) {
       const w = SakuStore.getWallet(walletId);
-      return w ? SakuWalletEngine.walletBalance(w, SakuStore.getTransactions(), SakuStore.getTransfers()) : 0;
+      return w ? SakuWalletEngine.walletBalance(w, SakuStore.getTransactions(), SakuStore.getTransfers(), SakuStore.getGoalContributions()) : 0;
     }
 
     function openTransferSheet() {
@@ -284,7 +284,7 @@
         note: document.getElementById('trf-note').value.trim()
       };
       const check = SakuWalletEngine.validateTransfer(
-        SakuStore.getWallets(), SakuStore.getTransactions(), SakuStore.getTransfers(), payload
+        SakuStore.getWallets(), SakuStore.getTransactions(), SakuStore.getTransfers(), payload, SakuStore.getGoalContributions()
       );
       const errEl = document.getElementById('trf-error');
       if (!check.ok) {
@@ -310,7 +310,8 @@
       const active = wallets.filter(w => !w.isArchived);
       const txs = SakuStore.getTransactions();
       const transfers = SakuStore.getTransfers();
-      const summary = SakuWalletEngine.walletSummary(wallets, txs, transfers);
+      const contributions = SakuStore.getGoalContributions();
+      const summary = SakuWalletEngine.walletSummary(wallets, txs, transfers, contributions);
       const balanceById = {};
       summary.wallets.forEach(w => { balanceById[w.id] = w.balance; });
 
@@ -318,7 +319,7 @@
       document.getElementById('wallets-count').textContent = `${active.length} dompet aktif` + (wallets.length > active.length ? ` · ${wallets.length - active.length} diarsipkan` : '');
 
       // Distribution
-      const dist = SakuWalletEngine.walletDistribution(wallets, txs, transfers);
+      const dist = SakuWalletEngine.walletDistribution(wallets, txs, transfers, contributions);
       const distSection = document.getElementById('wallets-dist-section');
       if (dist.length > 0) {
         distSection.hidden = false;

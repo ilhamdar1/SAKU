@@ -1,4 +1,4 @@
-(function (global) {
+﻿(function (global) {
   'use strict';
 
   const KEYS = {
@@ -6,6 +6,7 @@
     TX: 'saku_transactions',
     BUDGETS: 'saku_budgets',
     GOALS: 'saku_goals',
+    CONTRIBUTIONS: 'saku_contributions',
     PROFILE: 'saku_profile',
     WALLETS: 'saku_wallets',
     TRANSFERS: 'saku_transfers',
@@ -283,53 +284,138 @@
   }
 
   // Savings Goals
+  // goal.savedAmount is the legacy opening balance (not tied to a wallet).
+  // New money comes from the contributions ledger; saved = savedAmount + ledger.
+  function normalizeGoalRecord(g) {
+    const E = global.SakuSavingsEngine;
+    const n = E ? E.normalizeGoal(g) : {
+      id: g && g.id, name: String((g && g.name) || '').trim(),
+      targetAmount: Math.max(1, parseInt(g && g.targetAmount, 10) || 0),
+      savedAmount: Math.max(0, parseInt(g && g.savedAmount, 10) || 0),
+      targetDate: (g && g.targetDate) || '', priority: 'medium', monthlyPlan: 0,
+      status: 'active', completedAt: '', createdAt: (g && g.createdAt) || '', icon: 'savings'
+    };
+    return n;
+  }
+
   function getGoals() {
     const list = readJSON(KEYS.GOALS, []);
-    return Array.isArray(list) ? list : [];
+    return Array.isArray(list) ? list.filter(g => g && typeof g === 'object').map(normalizeGoalRecord) : [];
   }
 
+  function getGoalContributions(goalId) {
+    const list = readJSON(KEYS.CONTRIBUTIONS, []);
+    const E = global.SakuSavingsEngine;
+    const out = Array.isArray(list) ? list.filter(c => c && typeof c === 'object').map(c => (E ? E.normalizeContribution(c) : c)) : [];
+    return goalId ? out.filter(c => c.goalId === goalId) : out;
+  }
+
+  function walletBalanceFor(wallet, contributions) {
+    const WE = global.SakuWalletEngine;
+    if (WE) return WE.walletBalance(wallet, getTransactions(), getTransfers(), contributions);
+    let bal = Number(wallet.initialBalance) || 0;
+    getTransactions().forEach(t => {
+      if (t.walletId === wallet.id) bal += (t.type === 'income' ? 1 : -1) * (Number(t.amount) || 0);
+    });
+    getTransfers().forEach(tr => {
+      if (tr.sourceWallet === wallet.id) bal -= Number(tr.amount) || 0;
+      if (tr.destinationWallet === wallet.id) bal += Number(tr.amount) || 0;
+    });
+    (contributions || []).forEach(c => { if (c.walletId === wallet.id) bal -= Number(c.amount) || 0; });
+    return bal;
+  }
+
+  // Throws Error(reason) so the sheet can show the validation message.
   function saveGoal(goal) {
-    const list = getGoals();
-    if (goal.id) {
-      const idx = list.findIndex(g => g.id === goal.id);
-      if (idx >= 0) {
-        list[idx] = {
-          ...list[idx],
-          name: goal.name.trim(),
-          targetAmount: Math.max(1, parseInt(goal.targetAmount, 10) || 0),
-          targetDate: goal.targetDate || list[idx].targetDate || ''
-        };
-        writeJSON(KEYS.GOALS, list);
-        return list[idx];
+    const E = global.SakuSavingsEngine;
+    const list = readJSON(KEYS.GOALS, []).filter(g => g && typeof g === 'object');
+    const src = goal || {};
+    const idx = src.id ? list.findIndex(g => g.id === src.id) : -1;
+    const existing = idx >= 0 ? normalizeGoalRecord(list[idx]) : null;
+    const merged = { ...(existing || {}), ...src };
+    merged.name = String(merged.name || '').trim();
+    if (merged.monthlyPlan === '' || merged.monthlyPlan === undefined || merged.monthlyPlan === null) merged.monthlyPlan = 0;
+    const check = E ? E.validateGoal(merged) : { ok: !!merged.name && Number(merged.targetAmount) > 0, reason: 'Lengkapi nama dan target nominal.' };
+    if (!check.ok) throw new Error(check.reason);
+    const clean = normalizeGoalRecord(merged);
+    clean.id = existing ? existing.id : ('goal_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5));
+    clean.createdAt = existing ? (existing.createdAt || getTodayISO()) : getTodayISO();
+    const contributions = getGoalContributions();
+    const saved = E ? E.savedOf(clean, contributions) : clean.savedAmount;
+    if (saved >= clean.targetAmount) {
+      clean.status = 'completed';
+      clean.completedAt = existing && existing.completedAt ? existing.completedAt : (clean.completedAt || getTodayISO());
+    } else if (clean.status === 'completed') {
+      clean.status = 'active';
+      clean.completedAt = '';
+    }
+    if (existing) list[idx] = clean; else list.unshift(clean);
+    writeJSON(KEYS.GOALS, list);
+    return clean;
+  }
+
+  // A contribution takes money from a wallet into the goal ledger. Wallet balance
+  // is derived (so it drops), but total wealth is not double-counted.
+  function addGoalContribution(goalId, payload) {
+    const E = global.SakuSavingsEngine;
+    const goals = readJSON(KEYS.GOALS, []).filter(g => g && typeof g === 'object');
+    const gIdx = goals.findIndex(g => g.id === goalId);
+    if (gIdx < 0) return { ok: false, reason: 'Target tabungan tidak ditemukan.' };
+    const goal = normalizeGoalRecord(goals[gIdx]);
+    const p = payload || {};
+    const wallet = getWallet(p.walletId || defaultWalletId());
+    const contributions = readJSON(KEYS.CONTRIBUTIONS, []);
+    const list = Array.isArray(contributions) ? contributions.filter(c => c && typeof c === 'object') : [];
+    const amount = Math.round(Number(p.amount) || 0);
+    const entry = {
+      id: 'ctr_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+      goalId: goal.id,
+      amount: amount,
+      date: p.date || getTodayISO(),
+      walletId: wallet ? wallet.id : '',
+      note: String(p.note || '').trim()
+    };
+    const check = E
+      ? E.validateContribution(entry, { goal: goal, wallet: wallet, balance: wallet ? walletBalanceFor(wallet, list) : 0 })
+      : (amount > 0 && wallet ? { ok: true, reason: '' } : { ok: false, reason: 'Nominal atau dompet tidak valid.' });
+    if (!check.ok) return { ok: false, reason: check.reason };
+    list.push(entry);
+    writeJSON(KEYS.CONTRIBUTIONS, list);
+    goals[gIdx] = goal;
+    const prog = E ? E.progress(goal, list) : { done: (goal.savedAmount + amount) >= goal.targetAmount };
+    if (prog.done) {
+      goal.status = 'completed';
+      goal.completedAt = entry.date;
+      writeJSON(KEYS.GOALS, goals);
+    }
+    return { ok: true, contribution: entry, goal: goal };
+  }
+
+  function deleteGoalContribution(id) {
+    const list = getGoalContributions();
+    const target = list.find(c => c.id === id);
+    if (!target) return false;
+    writeJSON(KEYS.CONTRIBUTIONS, list.filter(c => c.id !== id));
+    const goals = readJSON(KEYS.GOALS, []).filter(g => g && typeof g === 'object');
+    const idx = goals.findIndex(g => g.id === target.goalId);
+    if (idx >= 0) {
+      const goal = normalizeGoalRecord(goals[idx]);
+      const E = global.SakuSavingsEngine;
+      const saved = E ? E.savedOf(goal, list.filter(c => c.id !== id)) : goal.savedAmount;
+      if (goal.status === 'completed' && saved < goal.targetAmount) {
+        goal.status = 'active';
+        goal.completedAt = '';
+        goals[idx] = goal;
+        writeJSON(KEYS.GOALS, goals);
       }
     }
-    const item = {
-      id: 'goal_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
-      name: goal.name.trim(),
-      targetAmount: Math.max(1, parseInt(goal.targetAmount, 10) || 0),
-      savedAmount: Math.max(0, parseInt(goal.savedAmount, 10) || 0),
-      targetDate: goal.targetDate || '',
-      icon: 'savings'
-    };
-    list.push(item);
-    writeJSON(KEYS.GOALS, list);
-    return item;
-  }
-
-  function addGoalDeposit(id, amount) {
-    const list = getGoals();
-    const idx = list.findIndex(g => g.id === id);
-    if (idx === -1) return null;
-    list[idx].savedAmount = Math.max(0, (list[idx].savedAmount || 0) + (parseInt(amount, 10) || 0));
-    writeJSON(KEYS.GOALS, list);
-    return list[idx];
+    return true;
   }
 
   function deleteGoal(id) {
-    const list = getGoals().filter(g => g.id !== id);
-    writeJSON(KEYS.GOALS, list);
+    writeJSON(KEYS.GOALS, getGoals().filter(g => g.id !== id));
+    writeJSON(KEYS.CONTRIBUTIONS, getGoalContributions().filter(c => c.goalId !== id));
   }
-
   // Recurring rules: confirmation/dedupe logic stays here so every screen shares it.
   function getRecurringRules() {
     const list = readJSON(KEYS.RECURRING, []);
@@ -508,7 +594,8 @@
     const list = migrateWallets();
     if (list.filter(w => w.id !== id).length === 0) return { ok: false, reason: 'Minimal satu dompet harus ada.' };
     const used = getTransactions().some(t => t.walletId === id) ||
-      getTransfers().some(t => t.sourceWallet === id || t.destinationWallet === id);
+      getTransfers().some(t => t.sourceWallet === id || t.destinationWallet === id) ||
+      getGoalContributions().some(c => c.walletId === id);
     if (used) return { ok: false, reason: 'Dompet masih punya transaksi. Arsipkan saja.' };
     writeJSON(KEYS.WALLETS, list.filter(w => w.id !== id));
     return { ok: true };
@@ -570,6 +657,7 @@
     localStorage.removeItem(KEYS.TX);
     localStorage.removeItem(KEYS.BUDGETS);
     localStorage.removeItem(KEYS.GOALS);
+    localStorage.removeItem(KEYS.CONTRIBUTIONS);
     localStorage.removeItem(KEYS.PROFILE);
     localStorage.removeItem(KEYS.WALLETS);
     localStorage.removeItem(KEYS.TRANSFERS);
@@ -643,7 +731,9 @@
     deleteBudget,
     getGoals,
     saveGoal,
-    addGoalDeposit,
+    addGoalContribution,
+    getGoalContributions,
+    deleteGoalContribution,
     deleteGoal,
     WALLET_TYPES,
     getWallets,

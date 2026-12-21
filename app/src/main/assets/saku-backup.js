@@ -1,9 +1,9 @@
-/* SAKU — backup, restore, CSV, dan backup otomatis.
+﻿/* SAKU — backup, restore, CSV, dan backup otomatis.
    Data layer saja; tampilan (sheet/dialog) ada di halaman Profil. */
 (function (global) {
   'use strict';
 
-  const VERSION = 4;
+  const VERSION = 5;
   const AUTO_AT = 'saku_autobackup_at';
   const AUTO_COUNT = 'saku_autobackup_count';
 
@@ -53,6 +53,7 @@
       transactions: S.getTransactions(),
       budgets: S.getBudgets(),
       goals: S.getGoals(),
+      contributions: S.getGoalContributions(),
       wallets: S.getWallets(),
       transfers: S.getTransfers(),
       recurring: S.getRecurringRules(),
@@ -164,18 +165,42 @@
       };
     });
 
+    const PRIORITIES = ['high', 'medium', 'low'];
     const goals = list(d.goals, 'goals').map(function (g, i) {
       const no = i + 1;
       if (!g || typeof g !== 'object') fail(`Target #${no} rusak.`);
       if (!str(g.name)) fail(`Target #${no} tanpa nama.`);
       if (!isNum(g.targetAmount) || g.targetAmount < 1) fail(`Target #${no} nominalnya tidak valid.`);
+      const status = g.status === 'completed' ? 'completed' : 'active';
       return {
         id: str(g.id) || 'goal_restore_' + no,
         name: g.name,
         targetAmount: Math.round(g.targetAmount),
         savedAmount: isNum(g.savedAmount) ? Math.max(0, Math.round(g.savedAmount)) : 0,
-        targetDate: str(g.targetDate),
+        targetDate: isDate(g.targetDate) ? g.targetDate : '',
+        priority: PRIORITIES.indexOf(g.priority) >= 0 ? g.priority : 'medium',
+        monthlyPlan: isNum(g.monthlyPlan) ? Math.max(0, Math.round(g.monthlyPlan)) : 0,
+        status: status,
+        completedAt: status === 'completed' && isDate(g.completedAt) ? g.completedAt : '',
+        createdAt: isDate(g.createdAt) ? g.createdAt : '',
         icon: str(g.icon) || 'savings'
+      };
+    });
+    const goalIds = goals.map(function (g) { return g.id; });
+    const contributions = list(d.contributions, 'contributions').map(function (c, i) {
+      const no = i + 1;
+      if (!c || typeof c !== 'object') fail(`Setoran #${no} rusak.`);
+      if (goalIds.indexOf(c.goalId) < 0) fail(`Setoran #${no} targetnya tidak dikenal.`);
+      if (walletIds.indexOf(c.walletId) < 0) fail(`Setoran #${no} dompetnya tidak dikenal.`);
+      if (!isNum(c.amount) || c.amount < 1) fail(`Setoran #${no} nominalnya tidak valid.`);
+      if (!isDate(c.date)) fail(`Setoran #${no} tanggalnya tidak valid.`);
+      return {
+        id: str(c.id) || 'ctr_restore_' + no,
+        goalId: c.goalId,
+        amount: Math.round(c.amount),
+        date: c.date,
+        walletId: c.walletId,
+        note: str(c.note)
       };
     });
 
@@ -239,6 +264,7 @@
       transactions: transactions,
       budgets: budgets,
       goals: goals,
+      contributions: contributions,
       wallets: wallets,
       transfers: transfers,
       recurring: recurring,
@@ -294,6 +320,13 @@
         };
       });
       return out;
+    },
+    // v4 -> v5: contributions ledger is new; legacy goals keep savedAmount as
+    // their opening balance and simply gain default priority/status fields.
+    4: function (data) {
+      const out = Object.assign({}, data);
+      out.contributions = Array.isArray(data.contributions) ? data.contributions : [];
+      return out;
     }
   };
 
@@ -335,6 +368,7 @@
       saku_transactions: JSON.stringify(data.transactions),
       saku_budgets: JSON.stringify(data.budgets),
       saku_goals: JSON.stringify(data.goals),
+      saku_contributions: JSON.stringify(data.contributions || []),
       saku_wallets: JSON.stringify(data.wallets || []),
       saku_transfers: JSON.stringify(data.transfers || []),
       saku_recurring: JSON.stringify(data.recurring || []),

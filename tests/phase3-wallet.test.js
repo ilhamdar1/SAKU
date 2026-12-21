@@ -1,4 +1,4 @@
-// Run: node tests/phase3-wallet.test.js  (no device or browser needed)
+﻿// Run: node tests/phase3-wallet.test.js  (no device or browser needed)
 'use strict';
 const assert = require('node:assert');
 const path = require('node:path');
@@ -136,7 +136,7 @@ test('backup rejects a newer version and unknown wallets in transfers', () => {
 
 test('build and csv carry wallet info', () => {
   const built = Backup.build();
-  assert.strictEqual(built.backupVersion, 4);
+  assert.strictEqual(built.backupVersion, 5);
   assert.ok(Array.isArray(built.data.wallets));
   assert.ok(Array.isArray(built.data.transfers));
   const lines = Backup.csv().replace(/\s+$/, '').split('\r\n');

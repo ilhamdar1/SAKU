@@ -1,4 +1,4 @@
-// Run: node tests/phase3-budget.test.js  (no device or browser needed)
+﻿// Run: node tests/phase3-budget.test.js  (no device or browser needed)
 'use strict';
 const assert = require('node:assert');
 const path = require('node:path');
@@ -300,7 +300,7 @@ test('backup v4 carries budgets and migrates v3 legacy budgets', () => {
   });
   Store.saveBudget(E.markNotified(saved, '2026-12', [60]));
   const built = Backup.build();
-  assert.strictEqual(built.backupVersion, 4);
+  assert.strictEqual(built.backupVersion, 5);
   assert.strictEqual(built.data.budgets.length, 1);
   assert.strictEqual(built.data.budgets[0].categoryId, 'Makanan');
   assert.strictEqual(built.data.budgets[0].rollover, true);

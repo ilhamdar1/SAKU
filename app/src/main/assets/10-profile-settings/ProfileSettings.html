@@ -418,7 +418,8 @@
       const rows = [
         ['Transaksi', d.transactions.length],
         ['Anggaran', d.budgets.length],
-        ['Target tabungan', d.goals.length]
+        ['Target tabungan', d.goals.length],
+        ['Setoran tabungan', (d.contributions || []).length]
       ];
       document.getElementById('restore-counts').innerHTML = rows.map(function (x) {
         return '<div class="flex items-center justify-between gap-md py-xs">' +

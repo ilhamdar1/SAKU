@@ -1,4 +1,4 @@
-// Run: node tests/phase3-recurring.test.js  (no device or browser needed)
+﻿// Run: node tests/phase3-recurring.test.js  (no device or browser needed)
 'use strict';
 const assert = require('node:assert');
 const path = require('node:path');
@@ -168,7 +168,7 @@ test('backup v3 carries recurring rules; v2 backup migrates with an empty list',
   clear();
   const r = Store.saveRecurringRule({ title: 'Internet', type: 'expense', amount: 300000, categoryId: 'Tagihan', frequency: 'monthly', startDate: '2026-01-31', missedPolicy: 'latest', autoPost: true, skippedDates: ['2026-02-28'] });
   const built = Backup.build();
-  assert.strictEqual(built.backupVersion, 4);
+  assert.strictEqual(built.backupVersion, 5);
   assert.strictEqual(built.data.recurring.length, 1);
   const parsed = Backup.parse(JSON.stringify(built));
   assert.strictEqual(parsed.data.recurring[0].id, r.id);

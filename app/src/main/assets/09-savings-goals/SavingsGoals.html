@@ -1,15 +1,16 @@
 <!DOCTYPE html><html lang="id"><head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SAKU — Target Tabungan</title>
+  <title>SAKU - Target Tabungan</title>
   <link rel="stylesheet" href="../saku-tailwind.css">
   <link rel="stylesheet" href="../saku-fonts.css">
   <link rel="stylesheet" href="../saku-ui.css">
   <script src="../saku-store.js"></script>
+  <script src="../js/core/wallet-engine.js"></script>
+  <script src="../js/core/savings-engine.js"></script>
   <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; } [hidden] { display: none !important; }</style>
 </head>
 <body class="bg-light-background text-light-on-background font-body min-h-[884px] flex flex-col justify-between" data-stitch-vh="min-h-[884px]===min-h-screen">
-
 
   <!-- Contextual Top App Bar -->
   <header class="px-page-margin py-sm flex items-center justify-between anim-enter">
@@ -27,12 +28,31 @@
       <div>
         <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface-variant">Total Terkumpul</span>
         <p id="goals-total-saved" data-design-text-token="headline-md" class="font-headline text-headline-md text-light-on-surface tabular-nums">Rp0</p>
+        <span id="goals-summary-sub" class="font-body text-body-sm text-light-on-surface-variant"></span>
       </div>
       <button type="button" onclick="openCreateGoal()" class="tap-scale min-h-[44px] px-lg rounded-full bg-light-primary text-light-on-primary font-label text-label-md inline-flex items-center gap-xs">
         <span class="material-symbols-outlined text-[18px]" aria-hidden="true">add</span>
         <span data-design-text-token="label-md">Buat Target</span>
       </button>
     </div>
+
+    <!-- What If Simulator -->
+    <section class="bg-light-surface border border-light-outline-variant rounded-xl p-lg flex flex-col gap-md anim-enter anim-delay-1">
+      <div class="flex items-center gap-sm">
+        <span class="material-symbols-outlined text-[20px] text-light-primary" aria-hidden="true">trending_up</span>
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Simulasi What If</h2>
+      </div>
+      <p data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Coba tambahan tabungan bulanan untuk melihat perkiraan waktu selesai tiap target. Hasilnya hanya saran dan tidak mengubah data.</p>
+      <div class="flex items-end gap-sm">
+        <label class="flex-1 flex flex-col gap-xs">
+          <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Tambahan per bulan (Rp)</span>
+          <input id="sim-monthly-input" type="number" min="0" placeholder="500000" class="min-h-[44px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
+        </label>
+        <button type="button" onclick="runSimulation()" class="tap-scale min-h-[44px] px-lg rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md">Hitung</button>
+      </div>
+      <p id="sim-error" hidden class="font-body text-body-sm text-light-error">Masukkan nominal tambahan yang valid.</p>
+      <div id="sim-result" hidden class="flex flex-col gap-sm border-t border-light-outline-variant pt-md"></div>
+    </section>
 
     <!-- Goals List -->
     <div id="goals-list" hidden class="flex flex-col gap-md anim-enter anim-delay-2"></div>
@@ -51,13 +71,22 @@
       </button>
     </section>
 
+    <!-- Completed Goals History -->
+    <section id="goals-history-section" hidden class="flex flex-col gap-md anim-enter">
+      <div class="flex items-center justify-between gap-sm">
+        <h2 data-design-text-token="title-md" class="font-headline text-title-md text-light-on-surface">Riwayat Target Selesai</h2>
+        <button type="button" onclick="openCreateGoal()" class="tap-scale min-h-[36px] px-md rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">Target Baru</button>
+      </div>
+      <div id="goals-history" class="flex flex-col gap-sm"></div>
+    </section>
+
   </main>
 
-  <!-- Add Savings Sheet -->
+  <!-- Contribution Sheet -->
   <div id="saving-sheet" hidden class="anim-backdrop fixed inset-0 z-50 bg-light-on-surface/40 flex items-end justify-center">
     <div class="anim-sheet w-full max-w-md bg-light-surface rounded-t-2xl p-xl flex flex-col gap-md">
       <div class="flex items-center justify-between">
-        <h2 id="saving-sheet-title" data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Tambah Tabungan</h2>
+        <h2 id="saving-sheet-title" data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Setor ke Target</h2>
         <button type="button" onclick="closeSheets()" aria-label="Tutup" class="tap-scale w-10 h-10 rounded-full hover:bg-light-surface-container-low inline-flex items-center justify-center">
           <span class="material-symbols-outlined text-[20px]">close</span>
         </button>
@@ -66,6 +95,18 @@
         <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Nominal Setoran (Rp)</span>
         <input id="saving-amount-input" type="number" min="1" placeholder="500000" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
       </label>
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Dari Dompet</span>
+        <select id="saving-wallet-input" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md"></select>
+      </label>
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Tanggal</span>
+        <input id="saving-date-input" type="date" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
+      </label>
+      <label class="flex flex-col gap-xs">
+        <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Catatan (opsional)</span>
+        <input id="saving-note-input" type="text" placeholder="Bonus, gaji, dll." class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
+      </label>
       <p id="saving-error" hidden class="font-body text-body-sm text-light-error">Masukkan nominal setoran lebih dari Rp0.</p>
       <button type="button" onclick="submitSaving()" class="tap-scale w-full min-h-[48px] rounded bg-light-primary text-light-on-primary font-label text-label-lg">
         <span data-design-text-token="label-lg">Simpan Setoran</span>
@@ -73,9 +114,22 @@
     </div>
   </div>
 
+  <!-- Contribution History Sheet -->
+  <div id="history-sheet" hidden class="anim-backdrop fixed inset-0 z-50 bg-light-on-surface/40 flex items-end justify-center">
+    <div class="anim-sheet w-full max-w-md bg-light-surface rounded-t-2xl p-xl flex flex-col gap-md">
+      <div class="flex items-center justify-between">
+        <h2 id="history-sheet-title" data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Riwayat Setoran</h2>
+        <button type="button" onclick="closeSheets()" aria-label="Tutup" class="tap-scale w-10 h-10 rounded-full hover:bg-light-surface-container-low inline-flex items-center justify-center">
+          <span class="material-symbols-outlined text-[20px]">close</span>
+        </button>
+      </div>
+      <div id="history-list" class="flex flex-col gap-sm max-h-[320px] overflow-y-auto"></div>
+    </div>
+  </div>
+
   <!-- Create/Edit Goal Sheet -->
   <div id="create-goal-sheet" hidden class="anim-backdrop fixed inset-0 z-50 bg-light-on-surface/40 flex items-end justify-center">
-    <div class="anim-sheet w-full max-w-md bg-light-surface rounded-t-2xl p-xl flex flex-col gap-md">
+    <div class="anim-sheet w-full max-w-md bg-light-surface rounded-t-2xl p-xl flex flex-col gap-md max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
         <h2 id="goal-sheet-title" data-design-text-token="title-lg" class="font-headline text-title-lg text-light-on-surface">Buat Target Tabungan</h2>
         <button type="button" onclick="closeSheets()" aria-label="Tutup" class="tap-scale w-10 h-10 rounded-full hover:bg-light-surface-container-low inline-flex items-center justify-center">
@@ -94,6 +148,20 @@
         <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Target Tanggal (opsional)</span>
         <input id="goal-date-input" type="date" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
       </label>
+      <div class="grid grid-cols-2 gap-sm">
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Prioritas</span>
+          <select id="goal-priority-input" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
+            <option value="high">Tinggi</option>
+            <option value="medium" selected>Sedang</option>
+            <option value="low">Rendah</option>
+          </select>
+        </label>
+        <label class="flex flex-col gap-xs">
+          <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Rencana / bulan (Rp)</span>
+          <input id="goal-monthly-input" type="number" min="0" placeholder="1000000" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
+        </label>
+      </div>
       <p id="goal-error" hidden class="font-body text-body-sm text-light-error">Lengkapi nama target dan nominal target.</p>
       <div class="flex gap-sm">
         <button id="goal-delete-btn" type="button" hidden onclick="removeEditingGoal()" class="tap-scale min-h-[48px] px-lg rounded bg-light-error-container text-light-on-error-container font-label text-label-lg">Hapus</button>
@@ -104,6 +172,12 @@
     </div>
   </div>
 
+  <!-- Toast -->
+  <div id="goal-toast" hidden role="status" class="anim-pop fixed bottom-[96px] left-page-margin right-page-margin z-40 bg-light-on-surface text-light-surface rounded-lg px-lg py-md flex items-center justify-between gap-md shadow-lg">
+    <span id="goal-toast-msg" class="font-body text-body-sm"></span>
+    <button type="button" onclick="document.getElementById('goal-toast').hidden = true" class="font-label text-label-md text-emerald-green">Tutup</button>
+  </div>
+
   <!-- Android System Indicator -->
   <div class="pb-xs">
     <div class="w-[108px] h-[4px] rounded-full bg-light-outline-variant mx-auto"></div>
@@ -111,29 +185,104 @@
 
   <script>
     SakuStore.initCommonUI();
+    var E = SakuSavingsEngine;
+    var activeContributionGoalId = null;
+    var historyGoalId = null;
+    var editingGoalId = null;
+    var toastTimer = null;
 
-    let activeDepositGoalId = null;
-    let editingGoalId = null;
+    function todayISO() { return SakuStore.getTodayISO(); }
 
-    function openAddSaving(id, name) {
-      activeDepositGoalId = id;
+    function showToast(msg) {
+      document.getElementById('goal-toast-msg').textContent = msg;
+      document.getElementById('goal-toast').hidden = false;
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { document.getElementById('goal-toast').hidden = true; }, 3200);
+    }
+
+    function walletBalances(contributions) {
+      var txs = SakuStore.getTransactions();
+      var transfers = SakuStore.getTransfers();
+      var map = {};
+      SakuStore.getWallets(false).forEach(function (w) {
+        map[w.id] = SakuWalletEngine.walletBalance(w, txs, transfers, contributions);
+      });
+      return map;
+    }
+
+    function fillWalletSelect(selectedId) {
+      var sel = document.getElementById('saving-wallet-input');
+      var wallets = SakuStore.getWallets(false);
+      var balances = walletBalances(SakuStore.getGoalContributions());
+      sel.innerHTML = wallets.map(function (w) {
+        return '<option value="' + SakuStore.escapeHtml(w.id) + '">' + SakuStore.escapeHtml(w.name) + ' \u00b7 ' + SakuStore.formatRupiah(balances[w.id] || 0) + '</option>';
+      }).join('');
+      if (selectedId && wallets.some(function (w) { return w.id === selectedId; })) sel.value = selectedId;
+    }
+
+    function openAddSaving(id) {
+      var goal = SakuStore.getGoals().find(function (g) { return g.id === id; });
+      if (!goal) return;
+      activeContributionGoalId = id;
       document.getElementById('saving-error').hidden = true;
       document.getElementById('saving-amount-input').value = '';
-      document.getElementById('saving-sheet-title').textContent = 'Tambah Tabungan — ' + name;
+      document.getElementById('saving-note-input').value = '';
+      document.getElementById('saving-date-input').value = todayISO();
+      document.getElementById('saving-date-input').max = todayISO();
+      document.getElementById('saving-sheet-title').textContent = 'Setor ke ' + goal.name;
+      fillWalletSelect(null);
       document.getElementById('saving-sheet').hidden = false;
+    }
+
+    function openHistory(id) {
+      historyGoalId = id;
+      var goal = SakuStore.getGoals().find(function (g) { return g.id === id; });
+      document.getElementById('history-sheet-title').textContent = 'Riwayat - ' + (goal ? goal.name : '');
+      renderHistory();
+      document.getElementById('history-sheet').hidden = false;
+    }
+
+    function renderHistory() {
+      var list = SakuStore.getGoalContributions(historyGoalId).slice().sort(function (a, b) { return b.date.localeCompare(a.date); });
+      var walletNames = {};
+      SakuStore.getWallets(true).forEach(function (w) { walletNames[w.id] = w.name; });
+      var el = document.getElementById('history-list');
+      if (!list.length) {
+        el.innerHTML = '<p class="font-body text-body-sm text-light-on-surface-variant">Belum ada setoran untuk target ini.</p>';
+        return;
+      }
+      el.innerHTML = list.map(function (c) {
+        return '<div class="flex items-center justify-between gap-sm border border-light-outline-variant rounded-lg px-md py-sm">' +
+          '<div class="min-w-0">' +
+            '<p class="font-title text-title-sm text-light-on-surface tabular-nums">' + SakuStore.formatRupiah(c.amount) + '</p>' +
+            '<p class="font-body text-body-sm text-light-on-surface-variant truncate">' + SakuStore.formatDateLabel(c.date) + ' \u00b7 ' + SakuStore.escapeHtml(walletNames[c.walletId] || 'Dompet') + (c.note ? ' \u00b7 ' + SakuStore.escapeHtml(c.note) : '') + '</p>' +
+          '</div>' +
+          '<button type="button" onclick="undoContribution(\'' + SakuStore.escapeHtml(c.id) + '\')" class="tap-scale shrink-0 min-h-[36px] px-sm rounded bg-light-error-container text-light-on-error-container font-label text-label-sm">Batalkan</button>' +
+        '</div>';
+      }).join('');
+    }
+
+    function undoContribution(id) {
+      if (!confirm('Batalkan setoran ini? Saldo dompet akan kembali.')) return;
+      SakuStore.deleteGoalContribution(id);
+      renderHistory();
+      renderGoals();
+      showToast('Setoran dibatalkan.');
     }
 
     function openCreateGoal(goalId) {
       editingGoalId = goalId || null;
       document.getElementById('goal-error').hidden = true;
-      const delBtn = document.getElementById('goal-delete-btn');
+      var delBtn = document.getElementById('goal-delete-btn');
       if (editingGoalId) {
-        const g = SakuStore.getGoals().find(x => x.id === editingGoalId);
+        var g = SakuStore.getGoals().find(function (x) { return x.id === editingGoalId; });
         if (g) {
           document.getElementById('goal-sheet-title').textContent = 'Edit Target Tabungan';
           document.getElementById('goal-name-input').value = g.name;
           document.getElementById('goal-target-input').value = g.targetAmount;
           document.getElementById('goal-date-input').value = g.targetDate || '';
+          document.getElementById('goal-priority-input').value = g.priority || 'medium';
+          document.getElementById('goal-monthly-input').value = g.monthlyPlan || '';
           delBtn.hidden = false;
         }
       } else {
@@ -141,6 +290,8 @@
         document.getElementById('goal-name-input').value = '';
         document.getElementById('goal-target-input').value = '';
         document.getElementById('goal-date-input').value = '';
+        document.getElementById('goal-priority-input').value = 'medium';
+        document.getElementById('goal-monthly-input').value = '';
         delBtn.hidden = true;
       }
       document.getElementById('create-goal-sheet').hidden = false;
@@ -149,103 +300,233 @@
     function closeSheets() {
       document.getElementById('saving-sheet').hidden = true;
       document.getElementById('create-goal-sheet').hidden = true;
+      document.getElementById('history-sheet').hidden = true;
     }
 
     function submitSaving() {
-      const amt = parseInt(document.getElementById('saving-amount-input').value, 10);
-      if (!amt || amt <= 0) {
-        document.getElementById('saving-error').hidden = false;
+      var amt = parseInt(document.getElementById('saving-amount-input').value, 10);
+      var errEl = document.getElementById('saving-error');
+      var payload = {
+        amount: amt,
+        walletId: document.getElementById('saving-wallet-input').value,
+        date: document.getElementById('saving-date-input').value || todayISO(),
+        note: document.getElementById('saving-note-input').value.trim()
+      };
+      var res = SakuStore.addGoalContribution(activeContributionGoalId, payload);
+      if (!res.ok) {
+        errEl.textContent = res.reason;
+        errEl.hidden = false;
         return;
-      }
-      if (activeDepositGoalId) {
-        SakuStore.addGoalDeposit(activeDepositGoalId, amt);
       }
       closeSheets();
       renderGoals();
+      showToast(res.goal && res.goal.status === 'completed' ? 'Target selesai! Selamat!' : 'Setoran tersimpan.');
     }
 
     function submitGoal() {
-      const name = document.getElementById('goal-name-input').value.trim();
-      const targetAmount = parseInt(document.getElementById('goal-target-input').value, 10);
-      const targetDate = document.getElementById('goal-date-input').value;
+      var name = document.getElementById('goal-name-input').value.trim();
+      var targetAmount = parseInt(document.getElementById('goal-target-input').value, 10);
+      var targetDate = document.getElementById('goal-date-input').value;
+      var priority = document.getElementById('goal-priority-input').value;
+      var monthlyRaw = document.getElementById('goal-monthly-input').value;
+      var monthlyPlan = monthlyRaw === '' ? 0 : parseInt(monthlyRaw, 10);
+      var errEl = document.getElementById('goal-error');
       if (!name || !targetAmount || targetAmount <= 0) {
-        document.getElementById('goal-error').hidden = false;
+        errEl.textContent = 'Lengkapi nama target dan nominal target.';
+        errEl.hidden = false;
         return;
       }
-      SakuStore.saveGoal({ id: editingGoalId, name, targetAmount, targetDate });
+      try {
+        SakuStore.saveGoal({
+          id: editingGoalId || undefined, name: name, targetAmount: targetAmount,
+          targetDate: targetDate, priority: priority, monthlyPlan: monthlyPlan
+        });
+      } catch (e) {
+        errEl.textContent = e.message;
+        errEl.hidden = false;
+        return;
+      }
       closeSheets();
       renderGoals();
+      showToast(editingGoalId ? 'Target diperbarui.' : 'Target tabungan dibuat.');
     }
 
     function removeEditingGoal() {
-      if (editingGoalId) {
+      if (editingGoalId && confirm('Hapus target ini beserta riwayat setorannya? Saldo dompet dari setoran akan kembali.')) {
         SakuStore.deleteGoal(editingGoalId);
+        closeSheets();
+        renderGoals();
+        showToast('Target dihapus.');
       }
-      closeSheets();
-      renderGoals();
+    }
+
+    function runSimulation() {
+      var raw = document.getElementById('sim-monthly-input').value;
+      var errEl = document.getElementById('sim-error');
+      var monthly = raw === '' ? 0 : parseInt(raw, 10);
+      if (isNaN(monthly) || monthly < 0) {
+        errEl.hidden = false;
+        return;
+      }
+      errEl.hidden = true;
+      var goals = SakuStore.getGoals();
+      var contributions = SakuStore.getGoalContributions();
+      var res = E.simulate(goals, contributions, { monthlyExtra: monthly, today: todayISO() });
+      var el = document.getElementById('sim-result');
+      if (!res.items.length) {
+        el.innerHTML = '<p class="font-body text-body-sm text-light-on-surface-variant">Tidak ada target aktif untuk disimulasikan.</p>';
+        el.hidden = false;
+        return;
+      }
+      var msg = '';
+      if (monthly <= 0) {
+        msg = 'Isi tambahan tabungan bulanan untuk melihat simulasi.';
+      } else if (!res.top || res.top.months === null) {
+        msg = 'Tambahan ini belum cukup untuk menyelesaikan target prioritas teratas.';
+      } else {
+        msg = 'Dengan tambahan ' + SakuStore.formatRupiah(monthly) + '/bulan, "' + res.top.name + '" diperkirakan selesai ' + SakuStore.formatDateLabel(res.top.projectedDate) + '.';
+        if (res.top.deadline && res.top.meetsDeadline === false) {
+          msg += ' Agar tepat waktu (' + SakuStore.formatDateLabel(res.top.deadline) + '), perlu ' + SakuStore.formatRupiah(res.top.requiredMonthly) + '/bulan.';
+        } else if (res.top.deadline && res.top.meetsDeadline === true) {
+          msg += ' Target ' + SakuStore.formatDateLabel(res.top.deadline) + ' tercapai.';
+        }
+      }
+      var rows = res.items.map(function (it) {
+        var status = '';
+        if (it.deadline && it.projectedDate) {
+          status = it.meetsDeadline
+            ? '<span class="font-label text-label-sm text-emerald-green">Tepat waktu</span>'
+            : '<span class="font-label text-label-sm text-light-error">Lewat tenggat</span>';
+        }
+        return '<div class="flex items-start justify-between gap-sm">' +
+          '<div class="min-w-0">' +
+            '<p class="font-title text-title-sm text-light-on-surface truncate">' + SakuStore.escapeHtml(it.name) + '</p>' +
+            '<p class="font-body text-body-sm text-light-on-surface-variant">' + (it.monthly > 0 ? SakuStore.formatRupiah(it.monthly) + '/bulan' : 'Belum terjadwal') +
+            (it.projectedDate ? ' \u00b7 selesai ~ ' + SakuStore.formatDateLabel(it.projectedDate) : '') + '</p>' +
+          '</div>' + status +
+        '</div>';
+      }).join('');
+      el.innerHTML = '<p class="font-body text-body-sm text-light-on-surface">' + SakuStore.escapeHtml(msg) + '</p>' +
+        '<p class="font-label text-label-sm text-light-on-surface-variant">Saran simulasi (tidak disimpan)</p>' + rows;
+      el.hidden = false;
+    }
+
+    function priorityBadge(p) {
+      var label = E.PRIORITY_LABELS[p] || 'Sedang';
+      var cls = p === 'high' ? 'bg-light-error-container text-light-on-error-container' : (p === 'low' ? 'bg-light-surface-container-low text-light-on-surface-variant' : 'bg-light-primary-container text-light-on-primary-container');
+      return '<span class="px-sm py-xs rounded-full font-label text-label-sm ' + cls + '">' + label + '</span>';
+    }
+
+    function projectionLine(g, proj) {
+      if (proj.done) return '';
+      if (proj.late) {
+        return 'Tenggat lewat. Butuh ' + SakuStore.formatRupiah(proj.requiredMonthly || proj.remaining) + '/bulan untuk mengejar.';
+      }
+      if (proj.monthly > 0 && proj.projectedDate) {
+        var line = 'Proyeksi selesai ' + SakuStore.formatDateLabel(proj.projectedDate) + ' (' + SakuStore.formatRupiah(proj.monthly) + '/bulan)';
+        if (proj.deadline && proj.onTrack === false) line += '. Perlu ' + SakuStore.formatRupiah(proj.requiredMonthly) + '/bulan agar tepat waktu';
+        return line + '.';
+      }
+      if (proj.deadline && proj.requiredMonthly) {
+        return 'Butuh ' + SakuStore.formatRupiah(proj.requiredMonthly) + '/bulan agar selesai ' + SakuStore.formatDateLabel(proj.deadline) + '.';
+      }
+      return 'Tetapkan rencana bulanan atau mulai setor untuk melihat proyeksi.';
     }
 
     function renderGoals() {
-      const goals = SakuStore.getGoals();
-      const totalSaved = goals.reduce((s, g) => s + (g.savedAmount || 0), 0);
+      var goals = SakuStore.getGoals();
+      var contributions = SakuStore.getGoalContributions();
+      var today = todayISO();
+      var totalSaved = 0;
+      goals.forEach(function (g) { totalSaved += E.savedOf(g, contributions); });
       document.getElementById('goals-total-saved').textContent = SakuStore.formatRupiah(totalSaved);
 
-      const listEl = document.getElementById('goals-list');
-      const emptyEl = document.getElementById('goals-empty');
+      var sorted = E.sortGoals(goals, contributions);
+      var active = sorted.filter(function (g) { return !E.progress(g, contributions).done; });
+      var done = sorted.filter(function (g) { return E.progress(g, contributions).done; });
+      document.getElementById('goals-summary-sub').textContent = active.length + ' target aktif \u00b7 ' + done.length + ' selesai';
 
-      if (goals.length === 0) {
+      var listEl = document.getElementById('goals-list');
+      var emptyEl = document.getElementById('goals-empty');
+      if (active.length === 0) {
         listEl.hidden = true;
-        emptyEl.hidden = false;
-        return;
+        listEl.innerHTML = '';
+      } else {
+        emptyEl.hidden = true;
+        listEl.hidden = false;
+        listEl.innerHTML = active.map(function (g) {
+          var prog = E.progress(g, contributions);
+          var proj = E.projection(g, contributions, { today: today });
+          var dateStr = g.targetDate ? 'Tenggat ' + SakuStore.formatDateLabel(g.targetDate) : 'Tanpa tenggat waktu';
+          return '<article class="bg-light-surface border border-light-outline-variant rounded-xl p-lg flex flex-col gap-md">' +
+            '<div class="flex items-start justify-between gap-md">' +
+              '<div class="flex items-center gap-md min-w-0">' +
+                '<div class="w-11 h-11 rounded-lg bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0">' +
+                  '<span class="material-symbols-outlined text-[22px]" aria-hidden="true">savings</span>' +
+                '</div>' +
+                '<div class="min-w-0">' +
+                  '<h2 class="font-headline text-title-md text-light-on-surface truncate">' + SakuStore.escapeHtml(g.name) + '</h2>' +
+                  '<div class="flex items-center gap-xs flex-wrap">' + priorityBadge(g.priority) + '<span class="font-body text-body-sm text-light-on-surface-variant">' + SakuStore.escapeHtml(dateStr) + '</span></div>' +
+                '</div>' +
+              '</div>' +
+              '<span class="font-label text-label-md text-light-primary tabular-nums shrink-0">' + prog.pct + '%</span>' +
+            '</div>' +
+            '<div class="w-full h-2.5 rounded-full bg-light-surface-container-low overflow-hidden">' +
+              '<div class="h-full bg-light-primary rounded-full progress-animated" style="width: ' + Math.min(100, prog.pct) + '%"></div>' +
+            '</div>' +
+            '<div class="flex items-center justify-between text-body-sm tabular-nums">' +
+              '<span class="text-light-on-surface font-title text-title-sm">' + SakuStore.formatRupiah(prog.saved) + '</span>' +
+              '<span class="text-light-on-surface-variant">dari ' + SakuStore.formatRupiah(prog.target) + '</span>' +
+            '</div>' +
+            '<p class="font-body text-body-sm text-light-on-surface-variant">Sisa ' + SakuStore.formatRupiah(prog.remaining) + '. ' + SakuStore.escapeHtml(projectionLine(g, proj)) + '</p>' +
+            '<div class="grid grid-cols-3 gap-sm pt-xs">' +
+              '<button type="button" onclick="openAddSaving(\'' + g.id + '\')" class="tap-scale min-h-[44px] rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md inline-flex items-center justify-center gap-xs">' +
+                '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">savings</span><span>Setor</span>' +
+              '</button>' +
+              '<button type="button" onclick="openHistory(\'' + g.id + '\')" class="tap-scale min-h-[44px] rounded bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-md inline-flex items-center justify-center gap-xs">' +
+                '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span><span>Riwayat</span>' +
+              '</button>' +
+              '<button type="button" onclick="openCreateGoal(\'' + g.id + '\')" class="tap-scale min-h-[44px] rounded bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-md inline-flex items-center justify-center gap-xs">' +
+                '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span><span>Edit</span>' +
+              '</button>' +
+            '</div>' +
+          '</article>';
+        }).join('');
       }
 
-      emptyEl.hidden = true;
-      listEl.hidden = false;
-      listEl.innerHTML = goals.map(g => {
-        const pct = g.targetAmount > 0 ? Math.min(100, Math.round(((g.savedAmount || 0) / g.targetAmount) * 1000) / 10) : 0;
-        const barPct = Math.min(100, pct);
-        const dateStr = g.targetDate ? `Target: ${SakuStore.formatDateLabel(g.targetDate)}` : 'Tanpa tenggat waktu';
-        return `
-          <article class="bg-light-surface border border-light-outline-variant rounded-xl p-lg flex flex-col gap-md">
-            <div class="flex items-start justify-between gap-md">
-              <div class="flex items-center gap-md min-w-0">
-                <div class="w-11 h-11 rounded-lg bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0">
-                  <span class="material-symbols-outlined text-[22px]" aria-hidden="true">savings</span>
-                </div>
-                <div class="min-w-0">
-                  <h2 class="font-headline text-title-md text-light-on-surface truncate">${SakuStore.escapeHtml(g.name)}</h2>
-                  <p class="font-body text-body-sm text-light-on-surface-variant">${SakuStore.escapeHtml(dateStr)}</p>
-                </div>
-              </div>
-              <span class="font-label text-label-md text-light-primary tabular-nums shrink-0">${pct}%</span>
-            </div>
+      if (goals.length === 0) {
+        emptyEl.hidden = false;
+        emptyEl.classList.remove('hidden');
+      } else {
+        emptyEl.classList.add('hidden');
+      }
 
-            <div class="w-full h-2.5 rounded-full bg-light-surface-container-low overflow-hidden">
-              <div class="h-full bg-light-primary rounded-full progress-animated" style="width: ${barPct}%"></div>
-            </div>
-
-            <div class="flex items-center justify-between text-body-sm tabular-nums">
-              <span class="text-light-on-surface font-title text-title-sm">${SakuStore.formatRupiah(g.savedAmount || 0)}</span>
-              <span class="text-light-on-surface-variant">dari ${SakuStore.formatRupiah(g.targetAmount)}</span>
-            </div>
-
-            <div class="grid grid-cols-2 gap-sm pt-xs">
-              <button type="button" onclick="openAddSaving('${g.id}', '${SakuStore.escapeHtml(g.name)}')" class="tap-scale min-h-[44px] rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md inline-flex items-center justify-center gap-xs">
-                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">savings</span>
-                <span>Tambah Saldo</span>
-              </button>
-              <button type="button" onclick="openCreateGoal('${g.id}')" class="tap-scale min-h-[44px] rounded bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-md inline-flex items-center justify-center gap-xs">
-                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">edit</span>
-                <span>Edit Target</span>
-              </button>
-            </div>
-          </article>
-        `;
-      }).join('');
+      var histSection = document.getElementById('goals-history-section');
+      var histEl = document.getElementById('goals-history');
+      if (done.length === 0) {
+        histSection.hidden = true;
+        histEl.innerHTML = '';
+      } else {
+        histSection.hidden = false;
+        histEl.innerHTML = done.map(function (g) {
+          var prog = E.progress(g, contributions);
+          return '<div class="bg-light-surface border border-light-outline-variant rounded-xl p-md flex items-center justify-between gap-md">' +
+            '<div class="flex items-center gap-md min-w-0">' +
+              '<span class="material-symbols-outlined text-[22px] text-emerald-green" aria-hidden="true">check_circle</span>' +
+              '<div class="min-w-0">' +
+                '<p class="font-title text-title-sm text-light-on-surface truncate">' + SakuStore.escapeHtml(g.name) + '</p>' +
+                '<p class="font-body text-body-sm text-light-on-surface-variant">' + SakuStore.formatRupiah(prog.saved) + ' terkumpul' + (g.completedAt ? ' \u00b7 selesai ' + SakuStore.formatDateLabel(g.completedAt) : '') + '</p>' +
+              '</div>' +
+            '</div>' +
+            '<button type="button" onclick="openHistory(\'' + g.id + '\')" class="tap-scale shrink-0 min-h-[36px] px-sm rounded bg-light-surface-container-low text-light-on-surface font-label text-label-sm">Riwayat</button>' +
+          '</div>';
+        }).join('');
+      }
     }
 
     renderGoals();
+    var simInput = document.getElementById('sim-monthly-input');
+    simInput.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') runSimulation(); });
   </script>
-
 
 </body></html>
