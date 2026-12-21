@@ -179,6 +179,9 @@ main.pb-\[108px\] {
 }
 
 /* Dark mode: light-* color tokens remapped to the SAKU dark palette */
+html.dark .logo-mark {
+  content: url('logo-dark.png');
+}
 html.dark body,
 html.dark .bg-light-background {
   background-color: #0E1110 !important;
