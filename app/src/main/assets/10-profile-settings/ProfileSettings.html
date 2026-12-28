@@ -150,7 +150,7 @@
     <div class="anim-pop w-full max-w-xs bg-light-surface rounded-xl p-xl flex flex-col gap-lg shadow-xl">
       <div class="flex flex-col gap-xs">
         <h2 class="font-headline text-title-lg text-light-on-surface">Hapus Semua Data?</h2>
-        <p class="font-body text-body-md text-light-on-surface-variant">Semua transaksi, anggaran, dan target tabungan akan dikosongkan permanen.</p>
+        <p id="reset-desc" class="font-body text-body-md text-light-on-surface-variant">Semua transaksi, anggaran, dan target tabungan akan dikosongkan permanen.</p>
       </div>
       <div class="grid grid-cols-2 gap-sm">
         <button type="button" onclick="closeResetDialog()" class="tap-scale min-h-[48px] rounded bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-lg">Batal</button>
@@ -168,7 +168,7 @@
           <span class="material-symbols-outlined text-[20px]">close</span>
         </button>
       </div>
-      <p class="font-body text-body-sm text-light-on-surface-variant">Semua transaksi, anggaran, target tabungan, dan profil disimpan ke satu file. Simpan file itu di tempat aman.</p>
+      <p id="backup-desc" class="font-body text-body-sm text-light-on-surface-variant">Semua transaksi, anggaran, target tabungan, dan profil disimpan ke satu file. Simpan file itu di tempat aman.</p>
       <label class="flex flex-col gap-xs">
         <span class="font-label text-label-md text-light-on-surface">Kata sandi (opsional)</span>
         <input id="backup-pass" type="password" placeholder="Kosongkan jika tidak perlu" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
@@ -279,7 +279,14 @@
       document.getElementById('prof-sub').textContent = p.subtitle || 'Catatan Keuangan Pribadi';
       document.getElementById('theme-label').textContent = p.theme === 'dark' ? 'Gelap' : 'Terang';
       document.getElementById('reminder-toggle').checked = !!p.dailyReminder;
-      document.getElementById('usage-label').textContent = SakuStore.getUsageType() === 'pelajar' ? 'Pelajar' : 'Orang Dewasa';
+      const pelajar = SakuStore.getUsageType() === 'pelajar';
+      document.getElementById('usage-label').textContent = pelajar ? 'Pelajar' : 'Orang Dewasa';
+      document.getElementById('reset-desc').textContent = pelajar
+        ? 'Semua transaksi dan target tabungan akan dikosongkan permanen.'
+        : 'Semua transaksi, anggaran, dan target tabungan akan dikosongkan permanen.';
+      document.getElementById('backup-desc').textContent = pelajar
+        ? 'Semua transaksi, target tabungan, dan profil disimpan ke satu file. Simpan file itu di tempat aman.'
+        : 'Semua transaksi, anggaran, target tabungan, dan profil disimpan ke satu file. Simpan file itu di tempat aman.';
     }
 
     function openUsageSheet() { document.getElementById('usage-sheet').hidden = false; }
@@ -456,11 +463,11 @@
       pendingRestore.data = r.data;
       const d = r.data;
       const rows = [
-        ['Transaksi', d.transactions.length],
-        ['Anggaran', d.budgets.length],
-        ['Target tabungan', d.goals.length],
-        ['Setoran tabungan', (d.contributions || []).length]
+        ['Transaksi', d.transactions.length]
       ];
+      if (d.usageType !== 'pelajar') rows.push(['Anggaran', d.budgets.length]);
+      rows.push(['Target tabungan', d.goals.length]);
+      rows.push(['Setoran tabungan', (d.contributions || []).length]);
       document.getElementById('restore-counts').innerHTML = rows.map(function (x) {
         return '<div class="flex items-center justify-between gap-md py-xs">' +
           '<span class="font-body text-body-md text-light-on-surface">' + x[0] + '</span>' +

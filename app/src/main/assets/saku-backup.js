@@ -76,6 +76,7 @@
   const WALLET_TYPES = ['Cash', 'Bank', 'E-wallet', 'Savings', 'Other'];
 
   function normalize(d) {
+    const usageType = d.usageType === 'pelajar' ? 'pelajar' : 'dewasa';
     const wallets = list(d.wallets, 'wallets').map(function (w, i) {
       const no = i + 1;
       if (!w || typeof w !== 'object') fail(`Dompet #${no} rusak.`);
@@ -192,7 +193,7 @@
       const no = i + 1;
       if (!c || typeof c !== 'object') fail(`Setoran #${no} rusak.`);
       if (goalIds.indexOf(c.goalId) < 0) fail(`Setoran #${no} targetnya tidak dikenal.`);
-      if (walletIds.indexOf(c.walletId) < 0) fail(`Setoran #${no} dompetnya tidak dikenal.`);
+      if (!(usageType === 'pelajar' && c.walletId === '') && walletIds.indexOf(c.walletId) < 0) fail(`Setoran #${no} dompetnya tidak dikenal.`);
       if (!isNum(c.amount) || c.amount < 1) fail(`Setoran #${no} nominalnya tidak valid.`);
       if (!isDate(c.date)) fail(`Setoran #${no} tanggalnya tidak valid.`);
       return {
@@ -270,7 +271,7 @@
       transfers: transfers,
       recurring: recurring,
       profile: profile,
-      usageType: d.usageType === 'pelajar' ? 'pelajar' : 'dewasa',
+      usageType: usageType,
       onboarded: d.onboarded !== false
     };
   }
@@ -406,21 +407,25 @@
 
   // ---- CSV ----
   function csv() {
-    const rows = [['Tanggal', 'Waktu', 'Jenis', 'Kategori', 'Nominal', 'Catatan', 'Dompet']];
+    const pelajar = global.SakuStore.getUsageType() === 'pelajar';
+    const rows = [pelajar ? ['Tanggal', 'Waktu', 'Jenis', 'Kategori', 'Nominal', 'Catatan'] : ['Tanggal', 'Waktu', 'Jenis', 'Kategori', 'Nominal', 'Catatan', 'Dompet']];
     const walletNames = {};
-    global.SakuStore.getWallets().forEach(function (w) {
-      walletNames[w.id] = w.name;
-    });
+    if (!pelajar) {
+      global.SakuStore.getWallets().forEach(function (w) {
+        walletNames[w.id] = w.name;
+      });
+    }
     global.SakuStore.getTransactions().forEach(function (t) {
-      rows.push([
+      const row = [
         t.date,
         t.time,
         t.type === 'income' ? 'Pemasukan' : 'Pengeluaran',
         t.category,
         String(t.amount),
-        t.note || '',
-        walletNames[t.walletId] || ''
-      ]);
+        t.note || ''
+      ];
+      if (!pelajar) row.push(walletNames[t.walletId] || '');
+      rows.push(row);
     });
     function cell(v) {
       const s = String(v);

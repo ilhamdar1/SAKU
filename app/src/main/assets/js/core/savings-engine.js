@@ -91,10 +91,14 @@
     const amount = num(x.amount);
     if (!isFinite(Number(x.amount)) || amount <= 0) return { ok: false, reason: 'Nominal setoran harus lebih dari Rp0.' };
     if (!isDate(x.date)) return { ok: false, reason: 'Tanggal setoran tidak valid.' };
-    if (!x.walletId || !context.wallet) return { ok: false, reason: 'Dompet sumber wajib dipilih.' };
-    if (context.wallet.isArchived) return { ok: false, reason: 'Dompet yang diarsipkan tidak bisa dipakai.' };
+    // Pelajar mode passes allowWalletless: savings goals don't touch wallets there.
+    if (!x.walletId && !context.allowWalletless) return { ok: false, reason: 'Dompet sumber wajib dipilih.' };
+    if (x.walletId) {
+      if (!context.wallet) return { ok: false, reason: 'Dompet sumber wajib dipilih.' };
+      if (context.wallet.isArchived) return { ok: false, reason: 'Dompet yang diarsipkan tidak bisa dipakai.' };
+    }
     if (context.goal && context.goal.status === 'completed') return { ok: false, reason: 'Target ini sudah selesai.' };
-    if (typeof context.balance === 'number' && context.balance < amount) {
+    if (x.walletId && typeof context.balance === 'number' && context.balance < amount) {
       return { ok: false, reason: 'Saldo ' + context.wallet.name + ' tidak cukup.' };
     }
     return { ok: true, reason: '' };

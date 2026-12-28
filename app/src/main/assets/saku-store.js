@@ -155,7 +155,7 @@
       type: tx.type === 'income' ? 'income' : 'expense',
       amount: Math.max(0, parseInt(tx.amount, 10) || 0),
       category: tx.category || 'Lainnya',
-      walletId: tx.walletId || list[idx].walletId || defaultWalletId(),
+      walletId: getUsageType() === 'pelajar' ? (list[idx].walletId || defaultWalletId()) : (tx.walletId || list[idx].walletId || defaultWalletId()),
       date: tx.date || list[idx].date,
       time: tx.time || list[idx].time,
       note: (tx.note || '').trim(),
@@ -244,6 +244,7 @@
 
   // Throws Error(reason) on invalid input so UI can show the message.
   function saveBudget(budget) {
+    if (getUsageType() === 'pelajar') throw new Error('Anggaran tidak tersedia di mode Pelajar.');
     const E = global.SakuBudgetEngine;
     const list = getBudgets();
     const src = budget || {};
@@ -364,7 +365,8 @@
     if (gIdx < 0) return { ok: false, reason: 'Target tabungan tidak ditemukan.' };
     const goal = normalizeGoalRecord(goals[gIdx]);
     const p = payload || {};
-    const wallet = getWallet(p.walletId || defaultWalletId());
+    const isPelajar = getUsageType() === 'pelajar';
+    const wallet = isPelajar ? null : getWallet(p.walletId || defaultWalletId());
     const contributions = readJSON(KEYS.CONTRIBUTIONS, []);
     const list = Array.isArray(contributions) ? contributions.filter(c => c && typeof c === 'object') : [];
     const amount = Math.round(Number(p.amount) || 0);
@@ -373,12 +375,12 @@
       goalId: goal.id,
       amount: amount,
       date: p.date || getTodayISO(),
-      walletId: wallet ? wallet.id : '',
+      walletId: isPelajar ? '' : (wallet ? wallet.id : ''),
       note: String(p.note || '').trim()
     };
     const check = E
-      ? E.validateContribution(entry, { goal: goal, wallet: wallet, balance: wallet ? walletBalanceFor(wallet, list) : 0 })
-      : (amount > 0 && wallet ? { ok: true, reason: '' } : { ok: false, reason: 'Nominal atau dompet tidak valid.' });
+      ? E.validateContribution(entry, isPelajar ? { goal: goal, allowWalletless: true } : { goal: goal, wallet: wallet, balance: wallet ? walletBalanceFor(wallet, list) : 0 })
+      : (amount > 0 && (isPelajar || wallet) ? { ok: true, reason: '' } : { ok: false, reason: 'Nominal atau dompet tidak valid.' });
     if (!check.ok) return { ok: false, reason: check.reason };
     list.push(entry);
     writeJSON(KEYS.CONTRIBUTIONS, list);
@@ -432,8 +434,10 @@
     const E = global.SakuRecurringEngine;
     const list = getRecurringRules();
     const existing = rule && rule.id ? list.find(r => r.id === rule.id) : null;
+    const isPelajar = getUsageType() === 'pelajar';
     const merged = { ...(existing || {}), ...(rule || {}) };
-    if (!merged.walletId) merged.walletId = defaultWalletId();
+    if (isPelajar && !merged.walletId && existing && existing.walletId) merged.walletId = existing.walletId;
+    if (!merged.walletId || (isPelajar && !getWallets(false).some(w => w.id === merged.walletId))) merged.walletId = defaultWalletId();
     if (merged.interval === undefined || merged.interval === null || merged.interval === '') merged.interval = 1;
     const check = E.validateRule(merged, getWallets());
     if (!check.ok) throw new Error(check.reason);
@@ -466,13 +470,14 @@
     if (!E.isOccurrence(rule, occurrenceDate)) return { ok: false, reason: 'Tanggal tidak termasuk jadwal.' };
     const existing = getTransactions().find(t => t.recurringRuleId === ruleId && t.occurrenceDate === occurrenceDate);
     if (existing) return { ok: true, existing: true, tx: existing };
+    const isPelajar = getUsageType() === 'pelajar';
     const wallet = getWallet(rule.walletId);
-    if (!wallet || wallet.isArchived) return { ok: false, reason: 'Dompet aturan ini tidak aktif. Ubah dompetnya dulu.' };
+    if (!isPelajar && (!wallet || wallet.isArchived)) return { ok: false, reason: 'Dompet aturan ini tidak aktif. Ubah dompetnya dulu.' };
     const tx = addTransaction({
       type: rule.type,
       amount: rule.amount,
       category: rule.categoryId || 'Lainnya',
-      walletId: rule.walletId,
+      walletId: isPelajar ? ((wallet && !wallet.isArchived) ? wallet.id : defaultWalletId()) : rule.walletId,
       date: occurrenceDate,
       note: rule.title,
       recurringRuleId: ruleId,
@@ -562,6 +567,7 @@
   }
 
   function saveWallet(wallet) {
+    if (getUsageType() === 'pelajar') throw new Error('Dompet tidak tersedia di mode Pelajar.');
     const list = migrateWallets();
     const clean = normalizeWallet(wallet);
     if (wallet.id) {
@@ -581,6 +587,7 @@
   }
 
   function archiveWallet(id, archived) {
+    if (getUsageType() === 'pelajar') return null;
     const list = migrateWallets();
     const idx = list.findIndex(w => w.id === id);
     if (idx === -1) return null;
@@ -592,6 +599,7 @@
 
   // A wallet with transactions or transfers is archived instead of deleted, so history stays valid.
   function deleteWallet(id) {
+    if (getUsageType() === 'pelajar') return { ok: false, reason: 'Dompet tidak tersedia di mode Pelajar.' };
     const list = migrateWallets();
     if (list.filter(w => w.id !== id).length === 0) return { ok: false, reason: 'Minimal satu dompet harus ada.' };
     const used = getTransactions().some(t => t.walletId === id) ||
@@ -609,6 +617,7 @@
   }
 
   function addTransfer(transfer) {
+    if (getUsageType() === 'pelajar') throw new Error('Transfer tidak tersedia di mode Pelajar.');
     const list = getTransfers();
     const item = {
       id: 'trf_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),

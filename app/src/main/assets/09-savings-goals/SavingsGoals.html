@@ -95,7 +95,7 @@
         <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Nominal Setoran (Rp)</span>
         <input id="saving-amount-input" type="number" min="1" placeholder="500000" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md">
       </label>
-      <label class="flex flex-col gap-xs">
+      <label id="saving-wallet-field" class="flex flex-col gap-xs">
         <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Dari Dompet</span>
         <select id="saving-wallet-input" class="min-h-[48px] px-md rounded bg-light-surface border border-light-outline-variant font-body text-body-md"></select>
       </label>
@@ -186,6 +186,8 @@
   <script>
     SakuStore.initCommonUI();
     var E = SakuSavingsEngine;
+    var isPelajar = SakuStore.getUsageType() === 'pelajar';
+    if (isPelajar) document.getElementById('saving-wallet-field').hidden = true;
     var activeContributionGoalId = null;
     var historyGoalId = null;
     var editingGoalId = null;
@@ -230,7 +232,7 @@
       document.getElementById('saving-date-input').value = todayISO();
       document.getElementById('saving-date-input').max = todayISO();
       document.getElementById('saving-sheet-title').textContent = 'Setor ke ' + goal.name;
-      fillWalletSelect(null);
+      if (!isPelajar) fillWalletSelect(null);
       document.getElementById('saving-sheet').hidden = false;
     }
 
@@ -245,7 +247,7 @@
     function renderHistory() {
       var list = SakuStore.getGoalContributions(historyGoalId).slice().sort(function (a, b) { return b.date.localeCompare(a.date); });
       var walletNames = {};
-      SakuStore.getWallets(true).forEach(function (w) { walletNames[w.id] = w.name; });
+      if (!isPelajar) SakuStore.getWallets(true).forEach(function (w) { walletNames[w.id] = w.name; });
       var el = document.getElementById('history-list');
       if (!list.length) {
         el.innerHTML = '<p class="font-body text-body-sm text-light-on-surface-variant">Belum ada setoran untuk target ini.</p>';
@@ -255,7 +257,7 @@
         return '<div class="flex items-center justify-between gap-sm border border-light-outline-variant rounded-lg px-md py-sm">' +
           '<div class="min-w-0">' +
             '<p class="font-title text-title-sm text-light-on-surface tabular-nums">' + SakuStore.formatRupiah(c.amount) + '</p>' +
-            '<p class="font-body text-body-sm text-light-on-surface-variant truncate">' + SakuStore.formatDateLabel(c.date) + ' \u00b7 ' + SakuStore.escapeHtml(walletNames[c.walletId] || 'Dompet') + (c.note ? ' \u00b7 ' + SakuStore.escapeHtml(c.note) : '') + '</p>' +
+            '<p class="font-body text-body-sm text-light-on-surface-variant truncate">' + SakuStore.formatDateLabel(c.date) + (isPelajar ? '' : ' \u00b7 ' + SakuStore.escapeHtml(walletNames[c.walletId] || 'Dompet')) + (c.note ? ' \u00b7 ' + SakuStore.escapeHtml(c.note) : '') + '</p>' +
           '</div>' +
           '<button type="button" onclick="undoContribution(\'' + SakuStore.escapeHtml(c.id) + '\')" class="tap-scale shrink-0 min-h-[36px] px-sm rounded bg-light-error-container text-light-on-error-container font-label text-label-sm">Batalkan</button>' +
         '</div>';
@@ -263,7 +265,7 @@
     }
 
     function undoContribution(id) {
-      if (!confirm('Batalkan setoran ini? Saldo dompet akan kembali.')) return;
+      if (!confirm(isPelajar ? 'Batalkan setoran ini?' : 'Batalkan setoran ini? Saldo dompet akan kembali.')) return;
       SakuStore.deleteGoalContribution(id);
       renderHistory();
       renderGoals();
@@ -308,7 +310,7 @@
       var errEl = document.getElementById('saving-error');
       var payload = {
         amount: amt,
-        walletId: document.getElementById('saving-wallet-input').value,
+        walletId: isPelajar ? '' : document.getElementById('saving-wallet-input').value,
         date: document.getElementById('saving-date-input').value || todayISO(),
         note: document.getElementById('saving-note-input').value.trim()
       };
@@ -352,7 +354,7 @@
     }
 
     function removeEditingGoal() {
-      if (editingGoalId && confirm('Hapus target ini beserta riwayat setorannya? Saldo dompet dari setoran akan kembali.')) {
+      if (editingGoalId && confirm(isPelajar ? 'Hapus target ini beserta riwayat setorannya?' : 'Hapus target ini beserta riwayat setorannya? Saldo dompet dari setoran akan kembali.')) {
         SakuStore.deleteGoal(editingGoalId);
         closeSheets();
         renderGoals();
