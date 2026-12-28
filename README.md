@@ -1,84 +1,84 @@
-# SAKU — Catatan Keuangan
+# SAKU — Personal Finance Tracker
 
-Aplikasi catatan keuangan pribadi untuk Android. **100% offline**: tidak ada internet, iklan, CDN, atau data demo. Semua data (transaksi, anggaran, target tabungan, profil) tersimpan lokal di perangkat.
+A personal finance tracker for Android. **100% offline**: no internet, ads, CDN, or demo data. All data (transactions, budgets, savings goals, profile) is stored locally on the device.
 
-Antarmuka dibangun dengan HTML + CSS + JavaScript yang dibundel di dalam APK dan ditampilkan lewat satu `WebView`, jadi ukuran APK kecil (~1,5 MB) dan tidak butuh update server.
+The interface is built with HTML + CSS + JavaScript bundled inside the APK and displayed in a single `WebView`, so the APK stays small (~1.5 MB) and needs no server updates.
 
 ## Download
 
-APK siap install (debug build, Android 7.0+):
+Ready-to-install APK (debug build, Android 7.0+):
 
-**[⬇ Download SAKU.apk](https://github.com/ilhamdar1/SAKU/raw/main/SAKU.apk)** — 1,5 MB
+**[⬇ Download SAKU.apk](https://github.com/ilhamdar1/SAKU/raw/main/SAKU.apk)** — 1.5 MB
 
-Cara install:
-1. Download `SAKU.apk` ke HP.
-2. Buka file-nya, izinkan "Install unknown apps" untuk browser/file manager kalau diminta.
-3. Selesai — tidak perlu akun, langsung bisa dipakai.
+How to install:
+1. Download `SAKU.apk` to your phone.
+2. Open the file and allow "Install unknown apps" for your browser/file manager if prompted.
+3. Done — no account needed, ready to use.
 
-## Fitur
+## Features
 
-- Onboarding singkat, lalu dashboard dengan **Total Saldo = seluruh pemasukan − seluruh pengeluaran**, pemasukan/pengeluaran bulan ini, dan transaksi terakhir
-- **Mode Pengguna** saat pertama buka: Pelajar (tanpa anggaran dan dompet/bank) atau Orang Dewasa (fitur lengkap). Bisa diubah kapan saja di Profil.
-- Tambah transaksi dengan keypad nominal (atau ketik langsung) + kategori + catatan + foto struk
-- Riwayat transaksi, filter, pencarian, dan detail transaksi (edit/hapus)
-- **Multi Dompet**: kelola banyak dompet (Tunai, Bank, E-wallet, Tabungan, Lainnya) dengan saldo awal, arsipkan/hapus, transfer antar dompet (tidak mengubah total kekayaan), distribusi saldo, dompet teraktif, dan riwayat transfer. Saldo selalu dihitung dari transaksi + transfer, bukan disimpan.
-- **Transaksi Berulang**: aturan pemasukan/pengeluaran harian, mingguan, bulanan, atau tahunan (tanggal 31 otomatis menyesuaikan akhir bulan), konfirmasi manual (default) atau posting otomatis, lewati/jeda aturan, pengingat lokal H-1, hari jatuh tempo, dan saat belum dikonfirmasi. Tidak ada transaksi ganda untuk jadwal yang sama.
-- Laporan keuangan: ringkasan pemasukan/pengeluaran dan grafik per kategori
-- **Financial Insights** (di halaman Laporan): analisis pengeluaran per kategori, perbandingan bulan ini vs bulan lalu (tanpa pembagian nol), rata-rata harian (per hari kalender & per hari aktif), dan estimasi akhir bulan yang diberi label "Estimasi"
-- **Anggaran Pintar (Smart Budget)**: anggaran bulanan/tahunan per kategori dengan ambang peringatan yang bisa diatur (default 50/80/100/110%), rollover sisa bulan lalu (dihitung saat dibaca, tidak pernah ditulis balik), perbandingan anggaran vs aktual 6 bulan, kategori paling sering overrun, tren, dan rekomendasi rata-rata 3 bulan terakhir (hanya saran)
-- **Target Tabungan Lanjutan**: banyak target dengan prioritas (Tinggi/Sedang/Rendah), tenggat, dan status selesai; setoran dicatat sebagai ledger `{ id, goalId, amount, date, walletId }` yang mengurangi saldo dompet sumber (uang tidak dihitung dua kali), riwayat setoran bisa dibatalkan, target selesai tetap tersimpan sebagai riwayat dengan opsi buat target baru, proyeksi waktu selesai dari rencana bulanan atau rata-rata 3 bulan terakhir, serta Simulasi What If (hanya saran) yang mengisi prioritas tertinggi lebih dulu lalu melimpah ke target berikutnya
-- Profil, ganti tema **Terang/Gelap**, reset data
-- **Backup & Restore**: simpan semua data ke file JSON lewat Storage Access Framework (opsional dikunci kata sandi, AES-GCM + PBKDF2), pulihkan dengan validasi + ringkasan + konfirmasi (semua-atau-tidak-sama-sekali), export transaksi ke CSV, backup otomatis harian di penyimpanan privat aplikasi
-- Tombol back HP kembali ke halaman sebelumnya, bukan langsung keluar app
+- Short onboarding, then a dashboard with **Total Balance = all income − all expenses**, this month's income/expenses, and recent transactions
+- **User Mode** on first launch: Student (no budgets or wallets/bank accounts) or Adult (full features). Can be changed anytime in Profile.
+- Add transactions with a numeric keypad (or type directly) + category + note + receipt photo
+- Transaction history, filters, search, and transaction details (edit/delete)
+- **Multi Wallet**: manage multiple wallets (Cash, Bank, E-wallet, Savings, Other) with opening balances, archive/delete, transfers between wallets (does not change total wealth), balance distribution, most active wallet, and transfer history. Balances are always calculated from transactions + transfers, never stored.
+- **Recurring Transactions**: daily, weekly, monthly, or yearly income/expense rules (day 31 automatically adjusts to month end), manual confirmation (default) or auto-posting, skip/pause rules, local reminders on due day, overdue, and unconfirmed states. No duplicate transactions for the same schedule.
+- Financial reports: income/expense summary and charts by category
+- **Financial Insights** (on the Reports page): spending analysis by category, this month vs last month comparison (no division by zero), daily averages (per calendar day & per active day), and end-of-month forecast labeled "Estimate"
+- **Smart Budget**: monthly/yearly budgets per category with configurable warning thresholds (default 50/80/100/110%), previous-month leftover rollover (computed on read, never written back), 6-month budget vs actual comparison, most frequently overrun categories, trends, and recommendations based on the last 3 months' average (suggestions only)
+- **Advanced Savings Goals**: multiple goals with priority (High/Medium/Low), deadline, and completion status; contributions are recorded in a ledger `{ id, goalId, amount, date, walletId }` that reduces the source wallet balance (money is never double-counted), contribution history can be undone, completed goals stay as history with an option to create a new goal, completion projection from the monthly plan or last 3 months' average, plus a What If simulation (suggestions only) that fills the highest priority first and overflows to the next goals
+- Profile, switch **Light/Dark** theme, reset data
+- **Backup & Restore**: save all data to a JSON file via Storage Access Framework (optionally password-protected, AES-GCM + PBKDF2), restore with validation + summary + confirmation (all-or-nothing), export transactions to CSV, daily automatic backup in the app's private storage
+- Phone back button returns to the previous page instead of exiting the app immediately
 
-## Screenshot
+## Screenshots
 
-| Terang | Gelap | Tambah Transaksi |
+| Light | Dark | Add Transaction |
 | --- | --- | --- |
-| ![Home terang](screenshots/1-home-terang.png) | ![Home gelap](screenshots/2-home-gelap.png) | ![Tambah transaksi](screenshots/3-tambah-transaksi.png) |
+| ![Home light](screenshots/1-home-terang.png) | ![Home dark](screenshots/2-home-gelap.png) | ![Add transaction](screenshots/3-tambah-transaksi.png) |
 
-## Struktur Project
+## Project Structure
 
 ```
 app/src/main/
-├── java/com/rais/saku/MainActivity.java   # host WebView, back handler, bridge SAF backup
+├── java/com/rais/saku/MainActivity.java   # WebView host, back handler, SAF backup bridge
 ├── AndroidManifest.xml
 └── assets/
-    ├── 01-onboarding/ … 12-wallets/   # 10 halaman app
-    ├── saku-store.js        # state, localStorage, tema, transaksi
-    ├── saku-backup.js       # backup JSON, validasi, restore atomik, CSV, enkripsi
-    ├── js/core/             # engine murni (tanpa DOM/storage): analytics, forecast, wallet, recurring, budget, savings
-    ├── js/services/         # perekat engine ke SakuStore (read-only)
-    ├── js/ui/               # render Financial Insights
-    ├── saku-ui.css          # komponen + palet terang & gelap
-    ├── saku-tailwind.css    # Tailwind yang sudah dikompilasi lokal
-    ├── saku-fonts.css + fonts/   # font lokal (tanpa CDN)
+    ├── 01-onboarding/ … 12-wallets/   # 10 app pages
+    ├── saku-store.js        # state, localStorage, theme, transactions
+    ├── saku-backup.js       # JSON backup, validation, atomic restore, CSV, encryption
+    ├── js/core/             # pure engines (no DOM/storage): analytics, forecast, wallet, recurring, budget, savings
+    ├── js/services/         # glue from engines to SakuStore (read-only)
+    ├── js/ui/               # Financial Insights rendering
+    ├── saku-ui.css          # components + light & dark palettes
+    ├── saku-tailwind.css    # locally compiled Tailwind
+    ├── saku-fonts.css + fonts/   # local fonts (no CDN)
     └── logo.png
 ```
 
-## Build dari Source
+## Build from Source
 
-Butuh Android Studio (atau JDK 17+) dan Android SDK.
+Requires Android Studio (or JDK 17+) and the Android SDK.
 
 ```bash
 git clone https://github.com/ilhamdar1/SAKU.git
 cd SAKU
 ./gradlew assembleDebug
-# hasil: app/build/outputs/apk/debug/app-debug.apk
+# output: app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Buka juga bisa langsung lewat Android Studio: **File → Open** → pilih folder project → Run.
+You can also open it directly in Android Studio: **File → Open** → choose the project folder → Run.
 
-## Catatan Teknis
+## Technical Notes
 
-- Data disimpan di `localStorage` WebView, jadi otomatis hilang kalau app di-uninstall atau data app dibersihkan.
-- Back button ditangani di `MainActivity` (`web.canGoBack()` → `web.goBack()`), dengan `android:enableOnBackInvokedCallback="false"` agar tetap jalan di Android versi baru.
-- Mode gelap dibuat dengan remap token warna di `saku-ui.css` (bukan halaman terpisah), ikut palet desain Material 3.
-- Request file (foto struk) memakai file chooser bawaan Android lewat `WebChromeClient`.
-- File backup JSON berformat `{ app: "SAKU", backupVersion: 5, createdAt, data }`. Versi lama dimigrasikan di `saku-backup.js` (`MIGRATIONS`), versi lebih baru ditolak dengan pesan jelas. Backup v1 otomatis mendapat dompet default "Dompet Utama" dan transaksi lama dipetakan ke dompet itu; backup juga membawa data dompet, transfer, aturan berulang, anggaran, target tabungan, dan setoran tabungan (v2 -> v3 menambah daftar berulang kosong; v3 -> v4 mengubah anggaran lama `{category, limit, month}` ke bentuk baru; v4 -> v5 menambah ledger setoran kosong); CSV menambah kolom Dompet. Backup juga menyimpan mode pengguna (`usageType`); backup lama tanpa field itu dianggap Orang Dewasa.
-- Restore bersifat atomik: semua data ditulis dulu ke memori, dibaca ulang untuk verifikasi, dan dikembalikan ke kondisi lama jika ada yang gagal. Sebelum restore, kondisi sekarang otomatis di-snapshot ke backup otomatis.
-- Financial Insights dihitung murni di JavaScript lokal dari transaksi pengeluaran (pemasukan diabaikan). Engine di `js/core/` tidak menyentuh DOM/storage dan bisa diuji di Node: `node tests/phase2-insights.test.js`, `node tests/phase3-wallet.test.js`, `node tests/phase3-recurring.test.js`, `node tests/phase3-budget.test.js`, dan `node tests/phase4-savings.test.js`. Perbandingan bulanan memakai rumus `(sekarang − lalu) / lalu × 100%`; jika bulan lalu tidak punya pengeluaran, persentase tidak dihitung dan UI menampilkan "Data pembanding tidak tersedia". Estimasi akhir bulan = `rata-rata pengeluaran harian × jumlah hari` dan selalu berlabel estimasi (menjadi final saat bulan sudah berakhir).
-- Saldo dompet = saldo awal + pemasukan − pengeluaran + transfer masuk − transfer keluar (dihitung ulang dari ledger). Dompet yang punya transaksi tidak bisa dihapus, hanya diarsipkan; dompet yang diarsipkan tetap muncul di riwayat lama tapi tidak bisa dipakai transaksi/transfer baru. Minimal satu dompet aktif harus ada.
-- Transaksi berulang disimpan sebagai aturan; transaksi baru dibuat saat dikonfirmasi atau saat jatuh tempo untuk aturan bertanda otomatis. Kunci dedupe `recurringRuleId + occurrenceDate` mencegah pencatatan ganda. Pengingat dijadwalkan lewat AlarmManager lokal (tanpa internet) dan dijadwalkan ulang setelah reboot.
-- Anggaran disimpan dengan bentuk `{ id, categoryId, amount, period, startDate, endDate, rollover, thresholds, notified, createdAt }`. Engine `js/core/budget-engine.js` menghitung pemakaian hanya dari transaksi pengeluaran kategori yang sama dalam rentang tanggal anggaran, rollover berantai khusus anggaran bulanan (maksimal 240 bulan), peringatan ambang dicatat per bulan di `notified` agar tidak muncul dua kali, dan rekomendasi 3 bulan hanya saran yang bisa dipakai untuk mengisi formulir. Data anggaran lama tanpa `id` tetap bisa dibaca, diedit, dan dihapus.
-- Target tabungan disimpan dengan bentuk `{ id, name, targetAmount, savedAmount, targetDate, priority, monthlyPlan, status, completedAt, createdAt, icon }`; `savedAmount` hanya saldo awal data lama, uang baru dicatat di ledger `saku_contributions`. Engine `js/core/savings-engine.js` menghitung progres, proyeksi (rencana bulanan, atau rata-rata setoran 3 bulan terakhir bila rencana 0), kebutuhan per bulan terhadap tenggat, urutan prioritas, dan simulasi What If tanpa menulis data apa pun. Saldo dompet = saldo awal + pemasukan - pengeluaran + transfer - setoran tabungan. Target otomatis berstatus selesai saat terkumpul >= target (dengan tanggal selesai); membatalkan setoran mengembalikan status ke aktif dan saldo dompet.
+- Data is stored in WebView `localStorage`, so it is lost when the app is uninstalled or its data is cleared.
+- The back button is handled in `MainActivity` (`web.canGoBack()` → `web.goBack()`), with `android:enableOnBackInvokedCallback="false"` so it keeps working on newer Android versions.
+- Dark mode uses color token remapping in `saku-ui.css` (not a separate page), following the Material 3 design palette.
+- File requests (receipt photos) use Android's built-in file chooser via `WebChromeClient`.
+- JSON backup files use the format `{ app: "SAKU", backupVersion: 5, createdAt, data }`. Older versions are migrated in `saku-backup.js` (`MIGRATIONS`); newer versions are rejected with a clear message. v1 backups automatically get a default "Dompet Utama" wallet and legacy transactions are mapped to it; backups also carry wallets, transfers, recurring rules, budgets, savings goals, and savings contributions (v2 -> v3 adds an empty recurring list; v3 -> v4 converts old budgets `{category, limit, month}` to the new shape; v4 -> v5 adds an empty contributions ledger); CSV adds a Wallet column. Backups also store the user mode (`usageType`); older backups without the field default to Adult.
+- Restore is atomic: all data is written to memory first, read back for verification, and rolled back to the previous state if anything fails. Before restoring, the current state is automatically snapshotted to the automatic backup.
+- Financial Insights are computed purely in local JavaScript from expense transactions (income is ignored). The engines in `js/core/` do not touch DOM/storage and can be tested in Node: `node tests/phase2-insights.test.js`, `node tests/phase3-wallet.test.js`, `node tests/phase3-recurring.test.js`, `node tests/phase3-budget.test.js`, and `node tests/phase4-savings.test.js`. Month-over-month comparison uses `(current − previous) / previous × 100%`; if last month had no expenses, the percentage is omitted and the UI shows "Data pembanding tidak tersedia" ("Comparison data unavailable"). End-of-month forecast = `average daily spending × number of days` and is always labeled as an estimate (becomes final once the month is over).
+- Wallet balance = opening balance + income − expenses + incoming transfers − outgoing transfers (recalculated from the ledger). Wallets with transactions cannot be deleted, only archived; archived wallets still appear in old history but cannot be used for new transactions/transfers. At least one active wallet is required.
+- Recurring transactions are stored as rules; new transactions are created on confirmation or on the due date for auto-flagged rules. The dedupe key `recurringRuleId + occurrenceDate` prevents duplicate entries. Reminders are scheduled via local AlarmManager (no internet) and rescheduled after reboot.
+- Budgets are stored as `{ id, categoryId, amount, period, startDate, endDate, rollover, thresholds, notified, createdAt }`. The `js/core/budget-engine.js` engine computes usage only from expense transactions of the same category within the budget date range, chains rollover for monthly budgets only (up to 240 months), records threshold alerts per month in `notified` so they do not fire twice, and 3-month recommendations are suggestions only that can be used to fill the form. Legacy budget data without `id` can still be read, edited, and deleted.
+- Savings goals are stored as `{ id, name, targetAmount, savedAmount, targetDate, priority, monthlyPlan, status, completedAt, createdAt, icon }`; `savedAmount` is only the opening balance for legacy data, while new money is recorded in the `saku_contributions` ledger. The `js/core/savings-engine.js` engine computes progress, projection (monthly plan, or average of the last 3 months' contributions if the plan is 0), monthly requirement against the deadline, priority ordering, and a What If simulation without writing any data. Wallet balance = opening balance + income − expenses + transfers − savings contributions. Goals automatically become completed when saved >= target (with a completion date); undoing a contribution restores active status and the wallet balance.
